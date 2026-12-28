@@ -1,0 +1,114 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>App Gym</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0f3;--card:#fff;--ink:#14213d;--mut:#5d677c;--line:#d5d9e1;--red:#d7263d;--blue:#1f6fd1;--yel:#e8a800;--grn:#1f9d63}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10151f;--card:#1a2130;--ink:#edf0f6;--mut:#9aa5bb;--line:#313b50}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px Barlow,system-ui,sans-serif;padding:env(safe-area-inset-top) 12px 90px;max-width:720px;margin:auto}
+h1,h2,.big{font-family:'Barlow Condensed',Impact,sans-serif;margin:14px 0 8px}
+.box{background:var(--card);border-radius:8px;padding:12px;margin:10px 0}.big{font-size:40px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;max-width:100%}
+input[type=number]{width:74px}input[type=url]{width:100%}button{font-weight:600}input[type=checkbox]{width:26px;height:26px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;padding:14px 2px;font-size:14px}nav .on{box-shadow:inset 0 4px var(--red)}
+.bar{display:flex;align-items:center;justify-content:center;gap:4px;height:150px;background:linear-gradient(var(--mut),var(--mut)) center/100% 8px no-repeat}
+.bar button{flex:1;max-width:60px;border:0;color:#fff;padding:0;overflow:hidden;font-size:12px}.bar .on{outline:3px solid var(--ink)}
+.ex{display:flex;gap:10px;align-items:start}.ex small,.mut{color:var(--mut)}svg{width:100%;height:auto;fill:var(--mut);font-size:11px}
+table{width:100%;border-collapse:collapse}td{padding:6px 2px;border-bottom:1px solid var(--line)}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
+<script>
+const $=i=>document.getElementById(i),C=['#d7263d','#1f6fd1','#b98500','#1f9d63','#6b4bc4','#14808c','#7a5540'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={url:'',plan:[],log:{},prs:[],garmin:null},tab='Plan',week=1,day='',sel='',met='',msg='';
+try{Object.assign(S,JSON.parse(localStorage.getItem('gym_v1'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('gym_v1',JSON.stringify(S))}catch(e){alert('Speicher voll oder gesperrt')}};
+const today=()=>new Date().toLocaleDateString('sv'),num=s=>parseFloat(String(s).replace(',','.'))||0,uniq=a=>[...new Set(a)];
+const vol=e=>e.sets*e.reps*e.kg,e1=(kg,r)=>Math.round(kg*(1+r/30)*10)/10,sum=a=>a.reduce((x,y)=>x+y,0);
+const groups=[['Beine',/bein|knie|squat|ausfall|waden|hip|glute|rumän|rdl|leg/i],['Schultern',/schulter|seitheb|lateral|military|overhead|face/i],['Brust',/bank|brust|fly|liegest|chest|butterfly/i],['Rücken',/ruder|klimm|lat|kreuz|row|pull|rücken/i],['Arme',/bizeps|trizeps|curl|dips/i],['Core',/bauch|plank|crunch|core|sit/i]];
+const group=n=>(groups.find(g=>g[1].test(n))||['Sonstige'])[0];
+
+function csv(t){const R=[[]];let c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];
+if(q){if(x=='"'&&t[i+1]=='"'){c+='"';i++}else if(x=='"')q=false;else c+=x}
+else if(x=='"')q=true;else if(x==','){R.at(-1).push(c);c=''}else if(x=='\n'){R.at(-1).push(c);c='';R.push([])}else if(x!='\r')c+=x}
+R.at(-1).push(c);return R}
+
+function parse(R){let col=null,w=1,d='Tag 1',out=[];for(const r of R){
+const f=re=>r.findIndex(c=>re.test(c.trim()));
+if(f(/^übung/i)>=0){col={ex:f(/^übung/i),day:f(/tag|einheit/i),s:f(/sätze|^satz/i),r:f(/^wdh|^wieder/i),kg:f(/gewicht|^kg/i),note:f(/bemerk|notiz/i)};continue}
+const wm=r.join(' ').match(/Woche\s*(\d+)/i),g=k=>col&&col[k]>=0?(r[col[k]]||'').trim():'';
+if(wm&&!g('s')){w=+wm[1];d='Tag 1'}
+if(!col)continue;if(g('day'))d=g('day').replace(/\s+/g,' ');
+const n=g('ex'),s=g('s');if(!n||!s)continue;
+const m=s.match(/(\d+)\s*[x×]\s*(\d+)/i),k=g('kg'),km=k.match(/(\d+(?:[.,]\d+)?)\s*kg/i)||k.match(/^(\d+(?:[.,]\d+)?)$/);
+out.push({id:[w,d,n,out.length].join('|'),week:w,day:d,name:n,sets:m?+m[1]:parseInt(s)||1,reps:m?+m[2]:parseInt(g('r'))||0,kg:km?num(km[1]):0,hint:[k,g('note')].filter(Boolean).join(', ')})}
+return out}
+
+async function load(){const u=$('url').value.trim(),id=u.match(/\/d\/([\w-]{20,})/),gid=(u.match(/gid=(\d+)/)||[])[1]||0;
+const tries=id&&!u.includes('/d/e/')?[`https://docs.google.com/spreadsheets/d/${id[1]}/export?format=csv&gid=${gid}`,`https://docs.google.com/spreadsheets/d/${id[1]}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}`]:[u];
+msg='Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ prüfen.';
+for(const x of tries){try{const res=await fetch(x),t=await res.text();if(!res.ok||t.trim().startsWith('<'))continue;
+const p=parse(csv(t));if(!p.length){msg='Sheet geladen, aber keine Zeilen mit „Übung“ und „Sätze“ gefunden.';continue}
+S.plan=p;S.url=u;week=p[0].week;day='';msg=p.length+' Übungen importiert';save();break}catch(e){}}draw()}
+
+const cur=e=>{const l=S.log[e.id];if(l)return l;const last=Object.values(S.log).filter(x=>x.name==e.name).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);return{...e,kg:e.kg||last?.kg||0}};
+function set(i,k,v){const e=S.plan[i],l=S.log[e.id];if(k=='done'){if(v)S.log[e.id]={id:e.id,date:today(),name:e.name,week:e.week,day:e.day,sets:num($('s'+i).value),reps:num($('r'+i).value),kg:num($('k'+i).value),rpe:num($('p'+i).value)};else delete S.log[e.id]}else if(l)l[k]=num(v);else return;save();draw()}
+
+function chart(lab,val,bars){if(!val.length)return'<p class="mut">Noch keine Daten.</p>';
+const W=340,H=150,max=Math.max(...val)||1,min=bars?0:Math.min(...val),span=max-min||1,n=val.length;
+const x=i=>bars?34+i*(W-34)/n:34+(n>1?i*(W-44)/(n-1):150),y=v=>125-(v-min)/span*110,f=v=>Math.round(v*10)/10;
+let s=`<svg viewBox="0 0 ${W} ${H}"><text x="0" y="16">${f(max)}</text><text x="0" y="125">${f(min)}</text>`;
+if(bars)val.forEach((v,i)=>s+=`<rect x="${x(i)+3}" y="${y(v)}" width="${(W-34)/n-6}" height="${125-y(v)}" fill="${C[i%7]}"><title>${f(v)}</title></rect><text x="${x(i)+3}" y="140">${esc(String(lab[i]).slice(0,7))}</text>`);
+else{s+=`<polyline fill="none" stroke="#1f6fd1" stroke-width="3" points="${val.map((v,i)=>x(i)+','+y(v))}"/>`;val.forEach((v,i)=>s+=`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#d7263d"><title>${esc(lab[i])}: ${f(v)}</title></circle>`);
+s+=`<text x="34" y="143">${esc(lab[0])}</text><text x="${W}" y="143" text-anchor="end">${esc(lab.at(-1))}</text>`}return s+'</svg>'}
+const box=(h,b)=>`<section class="box"><h2>${h}</h2>${b}</section>`;
+
+function history(){const H={};const add=(n,d,v)=>{if(v){(H[n]??={});H[n][d]=Math.max(H[n][d]||0,v)}};
+Object.values(S.log).forEach(l=>add(l.name,l.date,e1(l.kg,l.reps)));S.prs.forEach(p=>add(p.name,p.date,e1(p.kg,p.reps)));return H}
+
+function gm(re){const D=S.garmin?.days||{},d=Object.keys(D).sort(),k=uniq(d.flatMap(x=>Object.keys(D[x]))).find(k=>re.test(k));if(!k)return null;
+const l=d.filter(x=>k in D[x]);return{k,l,v:l.map(x=>D[x][k])}}
+
+function tips(){const T=[],by={};Object.values(S.log).sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>(by[l.name]??=[]).push(l));
+for(const[n,a]of Object.entries(by)){const l=a.at(-1),t=a.slice(-3);if(!l.kg)continue;
+if(t.length==3&&t.every(x=>e1(x.kg,x.reps)<=e1(t[0].kg,t[0].reps)))T.push(`${n}: seit 3 Einheiten kein Zuwachs. Eine leichte Woche (ca. −10 %) oder anderes Wiederholungsschema.`);
+else if(l.rpe&&l.rpe<=7)T.push(`${n}: RPE ${l.rpe}, nächstes Mal ${l.kg+2.5} kg probieren.`);
+else if(l.rpe>=9.5)T.push(`${n}: sehr schwer. Gewicht halten, bis die Wiederholungen sauber gehen.`)}
+const wk=uniq(Object.values(S.log).map(l=>l.week)).sort((a,b)=>a-b).map(w=>sum(Object.values(S.log).filter(l=>l.week==w).map(vol)));
+if(wk.length>1&&wk.at(-2)&&wk.at(-1)>wk.at(-2)*1.2)T.push('Wochenvolumen über 20 % höher als zuvor. Steigerung kleiner halten.');
+const M={};S.plan.filter(e=>e.week==week).forEach(e=>M[group(e.name)]=(M[group(e.name)]||0)+e.sets);
+for(const g of ['Beine','Brust','Rücken','Schultern'])if(S.plan.length&&(M[g]||0)<10)T.push(`${g}: ${M[g]||0} Sätze in Woche ${week}. Richtwert für Muskelaufbau sind etwa 10 oder mehr.`);
+const r=gm(/trainingreadiness.*score|sleep.*overall.*value|sleepscore/i);if(r&&r.v.at(-1)<60)T.push(`Garmin-Erholung niedrig (${r.v.at(-1)} am ${r.l.at(-1)}). Heute eher 1 Satz weniger je Übung.`);
+return T.length?'<ul>'+T.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>':'<p class="mut">Hake Übungen ab und trage RPE ein, dann erscheinen hier Vorschläge.</p>'}
+
+const V={
+Plan(){const weeks=uniq(S.plan.map(e=>e.week)),W=S.plan.filter(e=>e.week==week),D=uniq(W.map(e=>e.day));if(!D.includes(day))day=D[0]||'';
+const dv=D.map(d=>sum(W.filter(e=>e.day==d).map(e=>e.sets*(e.reps||1)))),mx=Math.max(...dv,1);
+return `<h1>Trainingsplan</h1><details class="box" ${S.plan.length?'':'open'}><summary>Google Sheet importieren</summary><p><input id="url" type="url" placeholder="Freigabe-Link einfügen" value="${esc(S.url)}"></p><button onclick="load()">Plan importieren</button></details><p>${esc(msg)}</p>`+
+(S.plan.length?`<select onchange="week=+this.value;draw()">${weeks.map(w=>`<option value="${w}" ${w==week?'selected':''}>Woche ${w}</option>`).join('')}</select>
+<div class="bar">${D.map((d,i)=>`<button class="${d==day?'on':''}" style="height:${50+dv[i]/mx*90}px;background:${C[i%7]}" onclick="day=uniq(S.plan.filter(e=>e.week==week).map(e=>e.day))[${i}];draw()">${esc(d.slice(0,14))}</button>`).join('')}</div><h2>${esc(day)}</h2>`+
+S.plan.map((e,i)=>{if(e.week!=week||e.day!=day)return'';const c=cur(e),inp=(p,k,v,l)=>`<label>${l} <input id="${p+i}" type="number" step="any" value="${v||''}" onchange="set(${i},'${k}',this.value)"></label> `;
+return `<div class="box ex"><input type="checkbox" aria-label="erledigt" ${S.log[e.id]?'checked':''} onchange="set(${i},'done',this.checked)"><div><b>${esc(e.name)}</b><br><small>Plan: ${e.sets} × ${e.reps} ${esc(e.hint)}</small><br>${inp('s','sets',c.sets,'Sätze')}${inp('r','reps',c.reps,'Wdh.')}${inp('k','kg',c.kg,'kg')}${inp('p','rpe',c.rpe,'RPE')}</div></div>`}).join(''):'')},
+Statistik(){const L=Object.values(S.log),W=S.plan.filter(e=>e.week==week),D=uniq(W.map(e=>e.day)),wk=uniq(L.map(l=>l.week)).sort((a,b)=>a-b),M={};W.forEach(e=>M[group(e.name)]=(M[group(e.name)]||0)+e.sets);
+return `<h1>Statistik</h1><div class="box"><div class="big">${Math.round(sum(L.filter(l=>l.week==week).map(vol))).toLocaleString('de')} kg</div>bewegt in Woche ${week}</div>`+
+box('Volumen je Tag (kg)',chart(D,D.map(d=>sum(L.filter(l=>l.week==week&&l.day==d).map(vol))),1))+box('Volumen je Woche (kg)',chart(wk.map(w=>'W'+w),wk.map(w=>sum(L.filter(l=>l.week==w).map(vol))),1))+
+box('Sätze je Muskelgruppe',chart(Object.keys(M),Object.values(M),1))+box('Tipps',tips())},
+Kraft(){const H=history(),N=Object.keys(H).sort();if(!N.includes(sel))sel=N[0]||'';const d=Object.keys(H[sel]||{}).sort(),v=d.map(x=>H[sel][x]);
+return `<h1>Kraftentwicklung</h1>`+box('Geschätztes 1RM (kg)',`<select onchange="sel=Object.keys(history()).sort()[this.selectedIndex];draw()">${N.map(n=>`<option ${n==sel?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(d,v)}<p>${v.length>1?'Veränderung seit Beginn: '+((v.at(-1)/v[0]-1)*100).toFixed(1)+' %':'Ab zwei Trainingstagen siehst du die Tendenz.'}</p>`)},
+Garmin(){const D=S.garmin?.days||{},keys=uniq(Object.values(D).flatMap(Object.keys)).sort();if(!keys.includes(met))met=keys[0]||'';
+const fav=[['Ruhepuls',/restingheartrate/i],['Schlaf (h)',/sleeptimeseconds|sleepseconds/i],['Schlafwert',/sleep.*overall.*value|sleepscore/i],['HRV',/hrv.*(lastnight|avg)/i],['Schritte',/totalsteps/i],['Stress',/stress.*(average|overall)/i],['Body Battery geladen',/battery.*charged/i],['VO2max',/vo2/i],['Gewicht',/weight.*\.weight$/i],['Kalorien',/totalkilocalories/i]];
+const show=(t,g)=>box(esc(t),chart(g.l,g.v)),A=S.garmin?.activities||[];
+return `<h1>Garmin</h1>`+box('Daten laden','<input type="file" accept=".json" onchange="file(this)"><p class="mut">garmin.json oder Sicherung wählen.'+(S.garmin?' Stand: '+esc(S.garmin.updated):'')+'</p>')+
+fav.map(([t,re])=>{const g=gm(re);return g?show(t,g):''}).join('')+(keys.length?box('Alle Werte',`<select onchange="met=this.value;draw()">${keys.map(k=>`<option ${k==met?'selected':''}>${esc(k)}</option>`).join('')}</select>${chart(Object.keys(D).sort().filter(x=>met in D[x]),Object.keys(D).sort().filter(x=>met in D[x]).map(x=>D[x][met]))}`):'')+
+(A.length?box('Aktivitäten',`<table>${A.map(a=>`<tr><td>${esc(a.date)}<td>${esc(a.name)}<td>${a.min} min<td>${a.hr?'Puls '+a.hr:''}`).join('')}</table>`):'')},
+Rekorde(){const P=[...S.prs].sort((a,b)=>a.name.localeCompare(b.name)||b.date.localeCompare(a.date));
+return `<h1>Personal Records</h1><div class="box"><input id="pn" placeholder="Übung"> <label>kg <input id="pk" type="number" step="any"></label> <label>Wdh. <input id="pw" type="number" value="1"></label> <input id="pd" type="date" value="${today()}"> <button onclick="addPR()">Rekord speichern</button></div>`+
+box('Verlauf',`<table>${P.map(p=>`<tr><td>${esc(p.name)}<br><small class="mut">${esc(p.date)}</small><td>${p.kg} kg × ${p.reps}<td>1RM ${e1(p.kg,p.reps)}<td><button onclick="S.prs=S.prs.filter(x=>x.t!=${p.t});save();draw()">Löschen</button>`).join('')}</table>`)+`<button onclick="backup()">Sicherung herunterladen</button>`}};
+
+function addPR(){const name=$('pn').value.trim(),kg=num($('pk').value);if(!name||!kg)return alert('Übung und kg eintragen');S.prs.push({t:Date.now(),name,kg,reps:num($('pw').value)||1,date:$('pd').value||today()});save();draw()}
+async function file(i){try{const j=JSON.parse(await i.files[0].text());if(j.days)S.garmin=j;else if(j.log)S=j;else throw 0;save();draw()}catch(e){alert('Diese Datei passt nicht.')}}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='gym-sicherung-'+today()+'.json';a.click()}
+function draw(){$('app').innerHTML=V[tab]();$('nav').innerHTML=Object.keys(V).map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';draw();scrollTo(0,0)">${t}</button>`).join('')}
+week=S.plan[0]?.week||1;draw();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
