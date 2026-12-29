@@ -140,9 +140,44 @@ Rekorde(){const P=[...S.prs].sort((a,b)=>a.name.localeCompare(b.name)||b.date.lo
 return `<h1>Personal Records</h1><div class="box"><input id="pn" placeholder="Übung"> <label>kg <input id="pk" type="number" step="any"></label> <label>Wdh. <input id="pw" type="number" value="1"></label> <input id="pd" type="date" value="${today()}"> <button onclick="addPR()">Rekord speichern</button></div>`+
 box('Verlauf',`<table>${P.map(p=>`<tr><td>${esc(p.name)}<br><small class="mut">${esc(p.date)}</small><td>${p.kg} kg × ${p.reps}<td>1RM ${e1(p.kg,p.reps)}<td><button onclick="S.prs=S.prs.filter(x=>x.t!=${p.t});save();draw()">Löschen</button>`).join('')}</table>`)+`<button onclick="backup()">Sicherung herunterladen</button>`}};
 
-function body(M){const max=Math.max(1,...Object.values(M));const fig=(o,back)=>{const r=(g,x,y,w,t)=>`<rect x="${o+x}" y="${y}" width="${w}" height="${t}" rx="6" style="opacity:${.12+.88*(M[g]||0)/max}"><title>${g}: ${M[g]||0}</title></rect>`;
-return `<circle cx="${o+45}" cy="18" r="12"/>`+r('Schultern',13,34,18,16)+r('Schultern',59,34,18,16)+(back?r('Rücken',33,34,24,58):r('Brust',33,34,24,26)+r('Core',35,63,20,30))+r('Arme',11,53,12,52)+r('Arme',67,53,12,52)+r('Beine',30,96,14,90)+r('Beine',46,96,14,90)+`<text x="${o+45}" y="204" text-anchor="middle">${back?'hinten':'vorne'}</text>`};
-return `<svg viewBox="0 0 220 210" style="max-height:260px">${fig(10)}${fig(120,1)}</svg>`}
+function body(M){const max=Math.max(1,...Object.values(M));
+const m=(g,d,f)=>`<path d="${d}" stroke="#3a1614" stroke-width=".8" style="fill:color-mix(in srgb,#ff2a1a ${Math.round((M[g]||0)/max*100)}%,#8c524e)"><title>${g||''} ${g?M[g]||0:''}</title></path>`+(f?`<path d="${f}" fill="none" stroke="#ffe0d2" stroke-width=".55" opacity=".55"/>`:'');
+const t=d=>`<path d="${d}" fill="#e6d8bd" stroke="#3a1614" stroke-width=".5"/>`;
+const base='<path fill="#5a302f" d="M0 4C10 4 15 12 14 22L9 36V47L24 52C40 52 44 66 42 78L46 96V112L53 140L51 161L55 177L49 182L44 164L35 132L31 104L24 100L23 135L30 160L28 188L19 214L23 236L17 270L23 286H8L9 270L2 240L5 214L1 190L0 158Z"/>'
++m('','M0 4C10 4 15 12 14 22C13 32 7 40 0 42Z','M0 9Q7 9 12 15M0 14Q6 13 12 20M2 22q5-4 9 0q-4 4-9 0M0 32q4-3 8 0q-4 3-8 0M11 24L6 36')
++m('Schultern','M22 53C35 51 43 61 41 77L35 83C33 70 28 62 19 57Z','M24 54Q37 62 37 80M22 56Q32 66 35 80M28 54Q41 62 40 74')
++m('Arme','M37 117L45 113C51 126 53 142 50 161H45C40 148 36 132 37 117Z','M39 119Q45 135 47 159M43 116Q49 134 48 158M38 126L45 150')
++t('M45 162L50 161L53 176L49 181L46 175Z')+t('M8 212C14 207 19 212 16 221C12 225 8 220 8 212Z')+t('M10 271H16L22 284L9 285Z');
+const front=base
++m('','M0 40L8 36L9 48L20 53L1 57Z','M8 37L2 55M9 44L5 55M10 49L17 54')
++m('Brust','M1 56L21 56C30 62 33 70 34 79C27 91 10 93 1 86Z','M33 74L2 58M33 75L2 65M33 76L2 72M33 77L2 79M32 79L3 85M31 81Q18 90 9 89')
++m('Arme','M35 82C43 83 45 98 43 112L37 116C32 104 31 92 35 82Z','M36 85Q34 100 38 113M39 85Q40 100 40 113M42 90Q44 102 41 111')
++m('Core','M21 90L32 83L28 101L21 105Z','M22 93L30 87M22 98L29 93M22 103L28 99')
++m('Core','M13 91L22 102L22 128L15 144L12 135Z','M13 95L21 108M13 104L21 118M13 114L21 128M13 124L18 137')
++[89,103,117].map(y=>m('Core',`M1 ${y}Q7 ${y-2} 11 ${y}V${y+12}Q6 ${y+13} 1 ${y+12}Z`,`M3.5 ${y+1}v10M6 ${y}v12M8.5 ${y+1}v10`)).join('')
++m('Core','M1 131H11L6 150L1 153Z','M3 133L2 149M6 133L4 148M9 133L6 146')
++m('Beine','M2 155L13 149C9 164 7 178 4 190Z','M11 151L4 180M8 153L3 170')
++m('Beine','M19 143C31 156 31 186 20 209L16 198C21 180 21 160 19 143Z','M21 150Q28 176 19 204M22 158Q26 175 19 195')
++m('Beine','M14 148C22 160 22 186 14 207C8 189 8 164 14 148Z','M14 151V204M13 160L10 178M15 160L19 178M13 175L11 192M15 175L18 192')
++m('Beine','M9 180C14 195 15 207 11 214L5 208C4 197 5 188 9 180Z','M9 185L7 207M10 192L11 210')
++m('Beine','M15 222C23 232 23 252 15 270H12C13 254 11 238 15 222Z','M16 226Q20 248 14 266M14 234L14 260')
++m('Beine','M6 221C1 234 3 249 8 258C11 244 11 231 6 221Z','M5 228Q4 244 8 254M7 228L9 248')
++t('M18 143Q9 170 4 204L7 206Q12 172 21 146Z');
+const back=base
++m('Rücken','M0 38L8 40L10 47L31 55L14 66L0 98Z','M1 44L24 55M1 52L27 56M1 60L24 58M1 68L18 61M1 76L14 64M1 85L11 68')
++m('Rücken','M15 68L31 61L35 78L18 83Z','M17 70L33 75M19 67L32 68M19 77L32 78')
++m('Rücken','M2 98L14 68L18 84L34 80C31 100 21 118 11 128L2 133Z','M3 128L31 83M3 118L27 85M3 108L22 85M5 98L16 83M10 124L31 92')
++m('Core','M12 128L23 112L22 137Z','M14 128L22 118M16 131L22 126')
++t('M0 104L11 129L0 147Z')
++m('Arme','M35 82C44 83 46 98 43 112L38 116C32 106 31 92 35 82Z','M36 85Q35 98 39 108M42 88Q42 100 40 108')+t('M38 102L40 100L42 113L39 115Z')
++m('Beine','M1 142C14 133 28 141 25 157C22 171 8 173 1 165Z','M3 146Q18 148 23 164M2 152Q14 154 17 169M3 160L9 169M9 142Q22 146 25 156')
++m('Beine','M3 171H13C14 189 12 201 9 213L4 204Z','M6 173L7 203M10 173L9 207')
++m('Beine','M14 172L24 165C26 186 21 201 17 213C13 201 14 186 14 172Z','M17 173Q18 192 17 208M22 170Q23 190 18 204')
++m('Beine','M5 219C0 232 2 248 10 253C12 240 11 229 9 219Z','M6 223Q3 238 9 250M8 224L9 244')
++m('Beine','M12 219C21 226 23 242 13 253C11 240 11 229 12 219Z','M13 222Q20 236 13 250M13 230V245')
++t('M9 251H14L13 272H10Z');
+const fig=(x,h,l)=>`<g transform="translate(${x},0)">${h}<g transform="scale(-1,1)">${h}</g><text y="300" text-anchor="middle">${l}</text></g>`;
+return `<svg viewBox="0 0 240 305" style="max-height:420px">${fig(60,front,'vorne')}${fig(180,back,'hinten')}</svg><p class="mut">Braunrot: wenig trainiert · Leuchtend rot: viel trainiert</p>`}
 const NAMES={summary:'Tagesübersicht',heart:'Herzfrequenz',sleep:'Schlaf',hrv:'HRV',stress:'Stress',bodyBattery:'Body Battery',vo2:'VO2max',weight:'Gewicht',hydration:'Trinkmenge',spo2:'Pulsoximeter',fitnessAge:'Fitnessalter'};
 V.Health=()=>{const D=S.garmin?.days||{},d=Object.keys(D).sort(),keys=uniq(d.flatMap(x=>Object.keys(D[x]))).sort();
 if(!keys.length)return '<h1>Enduro 3 Health</h1>'+box('Keine Daten','<p>Lade zuerst unter Garmin die Datei garmin.json.</p>');
