@@ -1,83 +1,46 @@
-// Apps Script – Gym-App mit zwei getrennten Google-Tabellen
-// Trage unten die Spreadsheet-IDs aus den jeweiligen Google-Sheet-URLs ein.
-// Die IDs sind der Teil zwischen /spreadsheets/d/ und /edit.
 const NUTZER = {
-  A: {user: 'Tobi', name: 'Tobi', blatt: 'Traininsplan_Claud', sheetId: '1E0M5tCsZ2b5YwurojW5jdx9HKf8lya5zy4QT_c_5LOE'},
-  B: {user: 'Vanessa', name: 'Vanessa', blatt: 'Vanessa_Plan_1', sheetId: '1tIN24YYvL-vBlsFlHkEbgKjUaotO8qUWNUb6qcZX-Nc'}
+  A: {pw: '4130Cashroll', name: 'Tobi', blatt: 'Plan A'},
+  B: {pw: '1987Leopard13', name: 'Vanessa', blatt: 'Plan B'}
 };
 
-// Browser-Kommunikation über JSONP: vermeidet den CORS-Fehler „Failed to fetch“.
-function doGet(e) {
-  const callback = String(e.parameter.callback || '');
-  if (!/^gymcb_[A-Za-z0-9_]+$/.test(callback)) {
-    return ContentService.createTextOutput('Ungültiger Callback');
-  }
-  let result;
-  try {
-    const d = JSON.parse(e.parameter.payload || '{}');
-    result = handleRequest(d);
-  } catch (err) {
-    result = 'Serverfehler: ' + err.message;
-  }
-  return ContentService.createTextOutput(callback + '(' + JSON.stringify(result) + ');')
-    .setMimeType(ContentService.MimeType.JAVASCRIPT);
-}
-
 function doPost(e) {
-  try {
-    const result = handleRequest(JSON.parse(e.postData.contents));
-    return ContentService.createTextOutput(typeof result === 'string' ? result : JSON.stringify(result));
-  } catch (err) {
-    return ContentService.createTextOutput('Serverfehler: ' + err.message);
-  }
-}
-
-function handleRequest(d) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const role = d.user;
-    const account = NUTZER[role];
-    if (!account) return 'Unbekannter Benutzer';
-
-    // Tobi darf seinen eigenen Plan und zum Lesen auch Vanessas Plan anfragen.
-    const targetRole = role === 'A' && ((d.action === 'plan' && d.who === 'B') || d.action === 'changes') ? 'B' : role;
-    const target = NUTZER[targetRole];
-    if (!target.sheetId || target.sheetId.startsWith('HIER_')) return 'Spreadsheet-ID im Apps Script noch eintragen';
-    if (d.sheetId !== target.sheetId) return 'Falsches Tabellenkonto';
-    if (d.action !== 'plan' && d.action !== 'changes' && targetRole !== role) return 'Kein Zugriff';
-
-    const ss = SpreadsheetApp.openById(target.sheetId);
+    const d = JSON.parse(e.postData.contents);
+    const role = Object.keys(NUTZER).find(k => NUTZER[k].pw === d.pw);
+    if (!role) { Utilities.sleep(2000); return out('Falsches Passwort'); }
+    const ss = SpreadsheetApp.getActive();
     let log = ss.getSheetByName('Änderungen');
-
     if (d.action === 'changes') {
-      if (role !== 'A' || targetRole !== 'B') return 'Kein Zugriff';
-      return log ? log.getDataRange().getDisplayValues().slice(1).slice(-60).reverse() : [];
+      if (role !== 'A') return out('Kein Zugriff');
+      return json(log ? log.getDataRange().getDisplayValues().slice(1).slice(-60).reverse() : []);
     }
-
-    const sh = ss.getSheetByName(target.blatt);
-    if (!sh) return 'Blatt fehlt: ' + target.blatt;
+    const who = d.action === 'plan' && role === 'A' && NUTZER[d.who] ? d.who : role;
+    const sh = ss.getSheetByName(NUTZER[who].blatt);
+    if (!sh) return out('Blatt fehlt: ' + NUTZER[who].blatt);
     const v = sh.getDataRange().getDisplayValues();
-    if (d.action === 'plan') return {role: role, name: target.name, rows: v};
-
-    if (!v[d.row]) return 'Zeile fehlt';
+    if (d.action === 'plan') return json({role: role, name: NUTZER[who].name, rows: v});
+    if (!v[d.row]) return out('Zeile fehlt');
     let h = d.row;
     while (h >= 0 && !v[h].some(c => /^übung/i.test(c.trim()))) h--;
-    if (h < 0) return 'Kopfzeile fehlt';
+    if (h < 0) return out('Kopfzeile fehlt');
     const col = re => v[h].findIndex(c => re.test(c.trim()));
-    if (v[d.row][col(/^übung/i)].trim() !== d.name) return 'Zeile passt nicht, bitte aktualisieren';
+    if (v[d.row][col(/^übung/i)].trim() !== d.name) return out('Zeile passt nicht, bitte aktualisieren');
     const re = {sx: /sätze|^satz/i, s: /sätze|^satz/i, r: /^wdh|^wieder/i, kg: /gewicht|^kg/i, status: /status/i}[d.field];
     const ziel = re ? col(re) : -1;
-    if (ziel < 0) return 'Spalte fehlt: ' + d.field;
+    if (ziel < 0) return out('Spalte fehlt: ' + d.field);
     const alt = v[d.row][ziel];
     const neu = String(d.value).replace(/^[=+]/, "'$&");
     sh.getRange(d.row + 1, ziel + 1).setValue(neu);
     if (alt !== neu) {
       if (!log) { log = ss.insertSheet('Änderungen'); log.appendRow(['Zeit', 'Person', 'Zeile', 'Übung', 'Feld', 'Alt', 'Neu']); }
-      log.appendRow([new Date(), account.name, d.row + 1, d.name, d.field, alt, neu]);
+      log.appendRow([new Date(), NUTZER[role].name, d.row + 1, d.name, d.field, alt, neu]);
     }
-    return 'OK';
+    return out('OK');
   } finally {
     lock.releaseLock();
   }
 }
+function out(t) { return ContentService.createTextOutput(t); }
+function json(o) { return out(JSON.stringify(o)); }
