@@ -1,21 +1,35 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>App Gym</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14213d">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0e11">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef0f3;--card:#fff;--ink:#14213d;--mut:#5d677c;--line:#d5d9e1;--red:#d7263d;--blue:#1f6fd1;--yel:#e8a800;--grn:#1f9d63}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10151f;--card:#1a2130;--ink:#edf0f6;--mut:#9aa5bb;--line:#313b50}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px Barlow,system-ui,sans-serif;padding:env(safe-area-inset-top) 12px 90px;max-width:720px;margin:auto}
-h1,h2,.big{font-family:'Barlow Condensed',Impact,sans-serif;margin:14px 0 8px}
-.box{background:var(--card);border-radius:8px;padding:12px;margin:10px 0}.big{font-size:40px}
-input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;max-width:100%}
-input[type=number]{width:74px}input[type=url]{width:100%}button{font-weight:600}input[type=checkbox]{width:26px;height:26px}
+:root{color-scheme:light;--bg:#f2f4f5;--card:#fff;--ink:#10171c;--mut:#62707b;--line:#d7dee3;--acc:#007a70;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0a0e11;--card:#10161a;--ink:#e5ecef;--mut:#7f8d96;--line:#222c33;--acc:#2ee6c5}}
+*{box-sizing:border-box}body{margin:auto;max-width:720px;color:var(--ink);font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;padding:env(safe-area-inset-top) 14px 90px;background:var(--bg) linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 32px}
+main{font-variant-numeric:tabular-nums}
+h1,h2,.big,summary,label,table,button,input,select{font-family:var(--mono)}
+h1{font-size:18px;font-weight:500;text-transform:uppercase;letter-spacing:.16em;margin:20px 0 14px;display:flex;align-items:center;gap:10px}
+h1::before{content:"";width:4px;height:18px;background:var(--acc)}
+h2,summary,label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--mut)}h2{margin:2px 0 10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px;margin:10px 0}
+.big{font-size:40px;font-weight:500;color:var(--acc);letter-spacing:-.02em}
+input,select,button{font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:3px;padding:8px 10px;max-width:100%;min-height:38px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input[type=url]{width:100%}input[type=number]{width:66px;text-align:right;margin:6px 6px 0 2px}
+button{text-transform:uppercase;letter-spacing:.06em;font-size:11px;cursor:pointer}
+.box button{border-color:var(--acc);color:var(--acc)}
+input[type=checkbox]{appearance:none;flex:none;width:28px;height:28px;min-height:0;padding:0;display:grid;place-content:center}
+input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}input[type=checkbox]:checked::after{content:"✓";color:var(--bg);font-weight:700}
+.ex{display:flex;gap:12px;align-items:start}.ex:has(:checked){border-color:var(--acc);box-shadow:inset 3px 0 var(--acc)}.ex small,.mut{color:var(--mut)}
+.bar{display:flex;gap:4px;margin:12px 0 18px}
+.bar button{flex:1;min-width:0;height:112px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:6px 4px;font-size:9px;letter-spacing:0;overflow:hidden;overflow-wrap:anywhere;color:var(--mut)}
+.bar button::before{content:"";order:-1;flex:none;width:100%;height:var(--h);background:var(--mut);opacity:.3}
+.bar .on{border-color:var(--acc);color:var(--ink)}.bar .on::before{background:var(--acc);opacity:1}
+svg{width:100%;height:auto;fill:var(--mut);font:10px var(--mono)}polyline{stroke:var(--acc);stroke-width:2}circle{fill:var(--card);stroke:var(--acc);stroke-width:2}rect{fill:var(--acc);opacity:.85}
+table{width:100%;border-collapse:collapse;font-size:12px}td{padding:8px 3px;border-bottom:1px solid var(--line)}
+ul{list-style:none;margin:0;padding:0}li{border-left:2px solid var(--acc);padding:2px 0 2px 10px;margin:8px 0}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;border-radius:0;padding:14px 2px;font-size:14px}nav .on{box-shadow:inset 0 4px var(--red)}
-.bar{display:flex;align-items:center;justify-content:center;gap:4px;height:150px;background:linear-gradient(var(--mut),var(--mut)) center/100% 8px no-repeat}
-.bar button{flex:1;max-width:60px;border:0;color:#fff;padding:0;overflow:hidden;font-size:12px}.bar .on{outline:3px solid var(--ink)}
-.ex{display:flex;gap:10px;align-items:start}.ex small,.mut{color:var(--mut)}svg{width:100%;height:auto;fill:var(--mut);font-size:11px}
-table{width:100%;border-collapse:collapse}td{padding:6px 2px;border-bottom:1px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;padding:18px 0;letter-spacing:0;font-size:10px;color:var(--mut)}nav .on{color:var(--acc);box-shadow:inset 0 2px var(--acc)}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
 const $=i=>document.getElementById(i),C=['#d7263d','#1f6fd1','#b98500','#1f9d63','#6b4bc4','#14808c','#7a5540'];
@@ -25,7 +39,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('gym_v1'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('gym_v1',JSON.stringify(S))}catch(e){alert('Speicher voll oder gesperrt')}};
 const today=()=>new Date().toLocaleDateString('sv'),num=s=>parseFloat(String(s).replace(',','.'))||0,uniq=a=>[...new Set(a)];
 const vol=e=>e.sets*e.reps*e.kg,e1=(kg,r)=>Math.round(kg*(1+r/30)*10)/10,sum=a=>a.reduce((x,y)=>x+y,0);
-const groups=[['Beine',/bein|knie|squat|ausfall|waden|hip|glute|rumän|rdl|leg/i],['Schultern',/schulter|seitheb|lateral|military|overhead|face/i],['Brust',/bank|brust|fly|liegest|chest|butterfly/i],['Rücken',/ruder|klimm|lat|kreuz|row|pull|rücken/i],['Arme',/bizeps|trizeps|curl|dips/i],['Core',/bauch|plank|crunch|core|sit/i]];
+const groups=[['Beine',/bein|knie|squat|ausfall|lunge|waden|calf|hip|glute|rumän|rdl|leg/i],['Schultern',/schulter|shoulder|seitheb|lateral|military|overhead|face|shrug/i],['Brust',/bank|bench|brust|fly|liegest|push.?up|chest|butterfly/i],['Rücken',/ruder|klimm|lat|kreuz|deadlift|row|pull|rücken/i],['Arme',/bizeps|biceps|trizeps|triceps|curl|dips/i],['Core',/bauch|plank|crunch|core|sit|chop/i]];
 const group=n=>(groups.find(g=>g[1].test(n))||['Sonstige'])[0];
 
 function csv(t){const R=[[]];let c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];
@@ -86,7 +100,7 @@ Plan(){const weeks=uniq(S.plan.map(e=>e.week)),W=S.plan.filter(e=>e.week==week),
 const dv=D.map(d=>sum(W.filter(e=>e.day==d).map(e=>e.sets*(e.reps||1)))),mx=Math.max(...dv,1);
 return `<h1>Trainingsplan</h1><details class="box" ${S.plan.length?'':'open'}><summary>Google Sheet importieren</summary><p><input id="url" type="url" placeholder="Freigabe-Link einfügen" value="${esc(S.url)}"></p><button onclick="load()">Plan importieren</button></details><p>${esc(msg)}</p>`+
 (S.plan.length?`<select onchange="week=+this.value;draw()">${weeks.map(w=>`<option value="${w}" ${w==week?'selected':''}>Woche ${w}</option>`).join('')}</select>
-<div class="bar">${D.map((d,i)=>`<button class="${d==day?'on':''}" style="height:${50+dv[i]/mx*90}px;background:${C[i%7]}" onclick="day=uniq(S.plan.filter(e=>e.week==week).map(e=>e.day))[${i}];draw()">${esc(d.slice(0,14))}</button>`).join('')}</div><h2>${esc(day)}</h2>`+
+<div class="bar">${D.map((d,i)=>`<button class="${d==day?'on':''}" style="--h:${6+dv[i]/mx*54}px" onclick="day=uniq(S.plan.filter(e=>e.week==week).map(e=>e.day))[${i}];draw()">${esc(d.slice(0,14))}</button>`).join('')}</div><h2>${esc(day)}</h2>`+
 S.plan.map((e,i)=>{if(e.week!=week||e.day!=day)return'';const c=cur(e),inp=(p,k,v,l)=>`<label>${l} <input id="${p+i}" type="number" step="any" value="${v||''}" onchange="set(${i},'${k}',this.value)"></label> `;
 return `<div class="box ex"><input type="checkbox" aria-label="erledigt" ${S.log[e.id]?'checked':''} onchange="set(${i},'done',this.checked)"><div><b>${esc(e.name)}</b><br><small>Plan: ${e.sets} × ${e.reps} ${esc(e.hint)}</small><br>${inp('s','sets',c.sets,'Sätze')}${inp('r','reps',c.reps,'Wdh.')}${inp('k','kg',c.kg,'kg')}${inp('p','rpe',c.rpe,'RPE')}</div></div>`}).join(''):'')},
 Statistik(){const L=Object.values(S.log),W=S.plan.filter(e=>e.week==week),D=uniq(W.map(e=>e.day)),wk=uniq(L.map(l=>l.week)).sort((a,b)=>a-b),M={};W.forEach(e=>M[group(e.name)]=(M[group(e.name)]||0)+e.sets);
@@ -95,16 +109,27 @@ box('Volumen je Tag (kg)',chart(D,D.map(d=>sum(L.filter(l=>l.week==week&&l.day==
 box('Sätze je Muskelgruppe',chart(Object.keys(M),Object.values(M),1))+box('Tipps',tips())},
 Kraft(){const H=history(),N=Object.keys(H).sort();if(!N.includes(sel))sel=N[0]||'';const d=Object.keys(H[sel]||{}).sort(),v=d.map(x=>H[sel][x]);
 return `<h1>Kraftentwicklung</h1>`+box('Geschätztes 1RM (kg)',`<select onchange="sel=Object.keys(history()).sort()[this.selectedIndex];draw()">${N.map(n=>`<option ${n==sel?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(d,v)}<p>${v.length>1?'Veränderung seit Beginn: '+((v.at(-1)/v[0]-1)*100).toFixed(1)+' %':'Ab zwei Trainingstagen siehst du die Tendenz.'}</p>`)},
-Garmin(){const D=S.garmin?.days||{},keys=uniq(Object.values(D).flatMap(Object.keys)).sort();if(!keys.includes(met))met=keys[0]||'';
-const fav=[['Ruhepuls',/restingheartrate/i],['Schlaf (h)',/sleeptimeseconds|sleepseconds/i],['Schlafwert',/sleep.*overall.*value|sleepscore/i],['HRV',/hrv.*(lastnight|avg)/i],['Schritte',/totalsteps/i],['Stress',/stress.*(average|overall)/i],['Body Battery geladen',/battery.*charged/i],['VO2max',/vo2/i],['Gewicht',/weight.*\.weight$/i],['Kalorien',/totalkilocalories/i]];
-const show=(t,g)=>box(esc(t),chart(g.l,g.v)),A=S.garmin?.activities||[];
-return `<h1>Garmin</h1>`+box('Daten laden','<input type="file" accept=".json" onchange="file(this)"><p class="mut">garmin.json oder Sicherung wählen.'+(S.garmin?' Stand: '+esc(S.garmin.updated):'')+'</p>')+
-fav.map(([t,re])=>{const g=gm(re);return g?show(t,g):''}).join('')+(keys.length?box('Alle Werte',`<select onchange="met=this.value;draw()">${keys.map(k=>`<option ${k==met?'selected':''}>${esc(k)}</option>`).join('')}</select>${chart(Object.keys(D).sort().filter(x=>met in D[x]),Object.keys(D).sort().filter(x=>met in D[x]).map(x=>D[x][met]))}`):'')+
-(A.length?box('Aktivitäten',`<table>${A.map(a=>`<tr><td>${esc(a.date)}<td>${esc(a.name)}<td>${a.min} min<td>${a.hr?'Puls '+a.hr:''}`).join('')}</table>`):'')},
+Garmin(){const A=S.garmin?.activities||[],from=new Date(Date.now()-6*864e5).toLocaleDateString('sv'),M={};
+const add=(n,s)=>{const g=group(n.replace(/_/g,' '));M[g]=(M[g]||0)+s};A.filter(a=>a.date>=from).forEach(a=>(a.sets||[]).forEach(s=>add(s[0],s[1])));
+let src='Garmin-Uhr';if(!Object.keys(M).length){src='abgehakte Übungen';Object.values(S.log).filter(l=>l.date>=from).forEach(l=>add(l.name,l.sets))}
+const line=(t,g)=>g?box(t,chart(g.l,g.v)):'',c=S.garmin?.curve,H=A.filter(a=>a.hr).sort((a,b)=>a.date.localeCompare(b.date));
+return `<h1>Garmin</h1>`+box('Daten laden','<input type="file" accept=".json" onchange="file(this)"><p class="mut">garmin.json wählen.'+(S.garmin?' Stand: '+esc(S.garmin.updated):'')+'</p>')+
+box('Muskelgruppen, letzte 7 Tage',body(M)+`<p class="mut">${Object.entries(M).map(([g,n])=>g+' '+n).join(' · ')||'Noch keine Sätze'}<br>Quelle: ${src}</p>`)+
+(c?box('Puls am '+esc(c.date),chart(c.t,c.v)):'')+line('Ruhepuls',gm(/restingHeartRate$/i))+line('Maximalpuls je Tag',gm(/maxHeartRate$/i))+
+(H.length?box('Ø Puls je Training',chart(H.map(a=>a.date),H.map(a=>a.hr))):'')+
+(A.length?box('Aktivitäten',`<table>${A.map(a=>`<tr><td>${esc(a.date)}<td>${esc(a.name)}<td>${a.min} min<td>${a.hr?a.hr+' / '+(a.max||'–'):''}<td>${a.kcal||''} kcal`).join('')}</table>`):'')},
 Rekorde(){const P=[...S.prs].sort((a,b)=>a.name.localeCompare(b.name)||b.date.localeCompare(a.date));
 return `<h1>Personal Records</h1><div class="box"><input id="pn" placeholder="Übung"> <label>kg <input id="pk" type="number" step="any"></label> <label>Wdh. <input id="pw" type="number" value="1"></label> <input id="pd" type="date" value="${today()}"> <button onclick="addPR()">Rekord speichern</button></div>`+
 box('Verlauf',`<table>${P.map(p=>`<tr><td>${esc(p.name)}<br><small class="mut">${esc(p.date)}</small><td>${p.kg} kg × ${p.reps}<td>1RM ${e1(p.kg,p.reps)}<td><button onclick="S.prs=S.prs.filter(x=>x.t!=${p.t});save();draw()">Löschen</button>`).join('')}</table>`)+`<button onclick="backup()">Sicherung herunterladen</button>`}};
 
+function body(M){const max=Math.max(1,...Object.values(M));const fig=(o,back)=>{const r=(g,x,y,w,t)=>`<rect x="${o+x}" y="${y}" width="${w}" height="${t}" rx="6" style="opacity:${.12+.88*(M[g]||0)/max}"><title>${g}: ${M[g]||0}</title></rect>`;
+return `<circle cx="${o+45}" cy="18" r="12"/>`+r('Schultern',13,34,18,16)+r('Schultern',59,34,18,16)+(back?r('Rücken',33,34,24,58):r('Brust',33,34,24,26)+r('Core',35,63,20,30))+r('Arme',11,53,12,52)+r('Arme',67,53,12,52)+r('Beine',30,96,14,90)+r('Beine',46,96,14,90)+`<text x="${o+45}" y="204" text-anchor="middle">${back?'hinten':'vorne'}</text>`};
+return `<svg viewBox="0 0 220 210" style="max-height:260px">${fig(10)}${fig(120,1)}</svg>`}
+const NAMES={summary:'Tagesübersicht',heart:'Herzfrequenz',sleep:'Schlaf',hrv:'HRV',stress:'Stress',bodyBattery:'Body Battery',vo2:'VO2max',weight:'Gewicht',hydration:'Trinkmenge',spo2:'Pulsoximeter',fitnessAge:'Fitnessalter'};
+V.Health=()=>{const D=S.garmin?.days||{},d=Object.keys(D).sort(),keys=uniq(d.flatMap(x=>Object.keys(D[x]))).sort();
+if(!keys.length)return '<h1>Enduro 3 Health</h1>'+box('Keine Daten','<p>Lade zuerst unter Garmin die Datei garmin.json.</p>');
+return '<h1>Enduro 3 Health</h1>'+uniq(keys.map(k=>k.split('.')[0])).map(p=>{const K=keys.filter(k=>k.startsWith(p+'.'));return `<details class="box"><summary>${esc(NAMES[p]||p)} (${K.length})</summary>`+K.map(k=>{const l=d.filter(x=>k in D[x]),v=l.map(x=>D[x][k]),w=v.slice(-7);
+return `<h2 style="margin-top:18px">${esc(k.slice(p.length+1).replace(/([a-z])([A-Z])/g,'$1 $2'))}</h2><div>Zuletzt <b>${v.at(-1)}</b> · Ø 7 Werte ${Math.round(sum(w)/w.length*10)/10}</div>`+chart(l,v)}).join('')+'</details>'}).join('')};
 function addPR(){const name=$('pn').value.trim(),kg=num($('pk').value);if(!name||!kg)return alert('Übung und kg eintragen');S.prs.push({t:Date.now(),name,kg,reps:num($('pw').value)||1,date:$('pd').value||today()});save();draw()}
 async function file(i){try{const j=JSON.parse(await i.files[0].text());if(j.days)S.garmin=j;else if(j.log)S=j;else throw 0;save();draw()}catch(e){alert('Diese Datei passt nicht.')}}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='gym-sicherung-'+today()+'.json';a.click()}
