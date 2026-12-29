@@ -2,8 +2,8 @@
 // Trage unten die Spreadsheet-IDs aus den jeweiligen Google-Sheet-URLs ein.
 // Die IDs sind der Teil zwischen /spreadsheets/d/ und /edit.
 const NUTZER = {
-  A: {user: 'Tobi', pw: 'HIER_TOBIS_NEUES_LANGES_PASSWORT_EINTRAGEN', name: 'Tobi', blatt: 'Plan A', sheetId: 'HIER_TOBIS_SPREADSHEET_ID_EINTRAGEN'},
-  B: {user: 'Vanessa', pw: 'HIER_VANESSAS_NEUES_LANGES_PASSWORT_EINTRAGEN', name: 'Vanessa', blatt: 'Plan B', sheetId: 'HIER_VANESSAS_SPREADSHEET_ID_EINTRAGEN'}
+  A: {user: 'Tobi', pw: '4130Cashroll', name: 'Tobi', blatt: 'Plan A', sheetId: '1E0M5tCsZ2b5YwurojW5jdx9HKf8lya5zy4QT_c_5LOE'},
+  B: {user: 'Vanessa', pw: '1987Panther13', name: 'Vanessa', blatt: 'Plan B', sheetId: '1tIN24YYvL-vBlsFlHkEbgKjUaotO8qUWNUb6qcZX-Nc'}
 };
 
 // Browser-Kommunikation über JSONP: vermeidet den CORS-Fehler „Failed to fetch“.
