@@ -30,11 +30,19 @@ table{width:100%;border-collapse:collapse;font-size:12px}td{padding:8px 3px;bord
 ul{list-style:none;margin:0;padding:0}li{border-left:2px solid var(--acc);padding:2px 0 2px 10px;margin:8px 0}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;border-radius:0;padding:18px 0;letter-spacing:0;font-size:10px;color:var(--mut)}nav .on{color:var(--acc);box-shadow:inset 0 2px var(--acc)}
-</style></head><body><main id="app"></main><nav id="nav"></nav>
+#bg{position:fixed;inset:0;z-index:-1;background:center/cover}#bg svg{width:100%;height:100%}#bg::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.4}
+.box,nav{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(8px)}.box{box-shadow:0 5px 0 -2px var(--line),0 14px 24px #0005}h1{text-shadow:0 1px 6px var(--bg)}
+.box svg{filter:drop-shadow(0 5px 3px #0006)}polygon.t{fill:color-mix(in srgb,var(--acc),#fff 40%)}polygon.s{fill:color-mix(in srgb,var(--acc),#000 40%)}polygon.a{fill:var(--acc);opacity:.18}
+</style></head><body><div id="bg"><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14224a"/><stop offset=".55" stop-color="#f09a5b"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0H400V800H0Z"/><path fill="#56648a" d="M0 430L70 300L130 380L210 240L300 390L350 310L400 380V800H0Z"/><path fill="#fff" d="M210 240L240 285L222 278L212 292L198 276L188 279ZM70 300L90 323L72 318L58 322Z"/>
+<path fill="#263f42" d="M0 470L90 390L180 480L290 395L400 470V800H0Z"/><path fill="#1c3a29" d="M0 515H400V800H0Z"/><path fill="#0f2a1c" d="M20 540l15-50 15 50zM45 550l18-65 18 65zM330 540l16-58 16 58zM360 555l18-60 18 60z"/>
+<path fill="#353940" d="M160 515C290 565 90 640-60 690V800H340C270 700 450 590 185 515Z"/><path fill="none" stroke="#e8e8e8" stroke-width="7" d="M160 515C290 565 90 640-60 690M185 515C450 590 270 700 340 800"/><path fill="none" stroke="#d7263d" stroke-width="7" stroke-dasharray="14 14" d="M160 515C290 565 90 640-60 690M185 515C450 590 270 700 340 800"/>
+<path fill="none" stroke="#111" stroke-width="5" opacity=".6" d="M-10 790Q60 700 150 700M20 800Q90 720 220 690"/><g fill="#ddd" opacity=".35"><ellipse cx="105" cy="705" rx="42" ry="22"/><ellipse cx="65" cy="722" rx="36" ry="24"/><ellipse cx="135" cy="722" rx="30" ry="15"/></g>
+<g transform="translate(215 672) rotate(-11)"><path fill="#ffb300" d="M-90 14Q-92-12-55-15L-24-38Q10-46 38-22L82-12Q96-4 92 16Z"/><path fill="#14181f" d="M-18-33Q9-39 29-19L-38-18Z"/><path fill="#14181f" d="M-90 10H92V18H-88Z"/><g fill="#0b0b0b"><ellipse cx="-52" cy="17" rx="19" ry="19"/><ellipse cx="55" cy="17" rx="19" ry="19"/></g><g fill="#c8ccd2"><ellipse cx="-52" cy="17" rx="8" ry="8"/><ellipse cx="55" cy="17" rx="8" ry="8"/></g></g></svg></div><main id="app"></main><nav id="nav"></nav>
 <script>
 const $=i=>document.getElementById(i),C=['#d7263d','#1f6fd1','#b98500','#1f9d63','#6b4bc4','#14808c','#7a5540'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let S={url:'',plan:[],log:{},prs:[],garmin:null},tab='Plan',week=1,day='',sel='',met='',msg='';
+let S={api:'',pw:'',gid:0,q:[],url:'',plan:[],log:{},prs:[],garmin:null},tab='Plan',week=1,day='',sel='',met='',msg='';
 try{Object.assign(S,JSON.parse(localStorage.getItem('gym_v1'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('gym_v1',JSON.stringify(S))}catch(e){alert('Speicher voll oder gesperrt')}};
 const today=()=>new Date().toLocaleDateString('sv'),num=s=>parseFloat(String(s).replace(',','.'))||0,uniq=a=>[...new Set(a)];
@@ -47,7 +55,7 @@ if(q){if(x=='"'&&t[i+1]=='"'){c+='"';i++}else if(x=='"')q=false;else c+=x}
 else if(x=='"')q=true;else if(x==','){R.at(-1).push(c);c=''}else if(x=='\n'){R.at(-1).push(c);c='';R.push([])}else if(x!='\r')c+=x}
 R.at(-1).push(c);return R}
 
-function parse(R){let col=null,w=1,d='Tag 1',out=[];for(const r of R){
+function parse(R){let col=null,w=1,d='Tag 1',out=[];for(const[row,r] of R.entries()){
 const f=re=>r.findIndex(c=>re.test(c.trim()));
 if(f(/^übung/i)>=0){col={ex:f(/^übung/i),day:f(/tag|einheit/i),s:f(/sätze|^satz/i),r:f(/^wdh|^wieder/i),kg:f(/gewicht|^kg/i),note:f(/bemerk|notiz/i)};continue}
 const wm=r.join(' ').match(/Woche\s*(\d+)/i),g=k=>col&&col[k]>=0?(r[col[k]]||'').trim():'';
@@ -55,7 +63,7 @@ if(wm&&!g('s')){w=+wm[1];d='Tag 1'}
 if(!col)continue;if(g('day'))d=g('day').replace(/\s+/g,' ');
 const n=g('ex'),s=g('s');if(!n||!s)continue;
 const m=s.match(/(\d+)\s*[x×]\s*(\d+)/i),k=g('kg'),km=k.match(/(\d+(?:[.,]\d+)?)\s*kg/i)||k.match(/^(\d+(?:[.,]\d+)?)$/);
-out.push({id:[w,d,n,out.length].join('|'),week:w,day:d,name:n,sets:m?+m[1]:parseInt(s)||1,reps:m?+m[2]:parseInt(g('r'))||0,kg:km?num(km[1]):0,hint:[k,g('note')].filter(Boolean).join(', ')})}
+out.push({row,sep:col.r>=0,raw:k,id:[w,d,n,out.length].join('|'),week:w,day:d,name:n,sets:m?+m[1]:parseInt(s)||1,reps:m?+m[2]:parseInt(g('r'))||0,kg:km?num(km[1]):0,hint:[k,g('note')].filter(Boolean).join(', ')})}
 return out}
 
 async function load(){const u=$('url').value.trim(),id=u.match(/\/d\/([\w-]{20,})/),gid=(u.match(/gid=(\d+)/)||[])[1]||0;
@@ -63,17 +71,27 @@ const tries=id&&!u.includes('/d/e/')?[`https://docs.google.com/spreadsheets/d/${
 msg='Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ prüfen.';
 for(const x of tries){try{const res=await fetch(x),t=await res.text();if(!res.ok||t.trim().startsWith('<'))continue;
 const p=parse(csv(t));if(!p.length){msg='Sheet geladen, aber keine Zeilen mit „Übung“ und „Sätze“ gefunden.';continue}
-S.plan=p;S.url=u;week=p[0].week;day='';msg=p.length+' Übungen importiert';save();break}catch(e){}}draw()}
+S.plan=p;S.url=u;S.gid=+gid;S.q=[];week=p[0].week;day='';msg=p.length+' Übungen importiert';save();break}catch(e){}}draw()}
 
 const cur=e=>{const l=S.log[e.id];if(l)return l;const last=Object.values(S.log).filter(x=>x.name==e.name).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);return{...e,kg:e.kg||last?.kg||0}};
-function set(i,k,v){const e=S.plan[i],l=S.log[e.id];if(k=='done'){if(v)S.log[e.id]={id:e.id,date:today(),name:e.name,week:e.week,day:e.day,sets:num($('s'+i).value),reps:num($('r'+i).value),kg:num($('k'+i).value),rpe:num($('p'+i).value)};else delete S.log[e.id]}else if(l)l[k]=num(v);else return;save();draw()}
+function push(e,field,value){if(!S.api||e.row==null)return;(S.q??=[]).push({gid:S.gid,row:e.row,name:e.name,field,value});save();flush()}
+let busy=false;
+async function flush(){if(busy||!S.api||!S.q?.length)return;busy=true;while(S.q.length){try{const t=(await(await fetch(S.api,{method:'POST',body:JSON.stringify({...S.q[0],pw:S.pw})})).text()).trim();if(t.startsWith('<'))throw 0;msg=t=='OK'?'Im Sheet gespeichert':'Sheet: '+t;if(t=='Falsches Passwort')break;S.q.shift();save()}catch(x){msg='Noch nicht im Sheet, wird erneut gesendet ('+S.q.length+')';break}}busy=false;if($('msg'))$('msg').textContent=msg}
+function set(i,k,v){const e=S.plan[i];if(k=='done'){if(v)S.log[e.id]={id:e.id,date:today(),name:e.name,week:e.week,day:e.day,sets:num($('s'+i).value),reps:num($('r'+i).value),kg:num($('k'+i).value),rpe:num($('p'+i).value)};else delete S.log[e.id];push(e,'status',v?'erledigt '+today():'')}
+else{const l=S.log[e.id];e[k]=num(v);if(l)l[k]=num(v);const c=l||e;
+if(k=='sets'||k=='reps'){if(e.sep)push(e,k=='sets'?'s':'r',e[k]);else push(e,'sx',num($('s'+i).value)+' × '+num($('r'+i).value))}
+else{const kg=num($('k'+i).value),rpe=num($('p'+i).value),alt=(e.raw||'').match(/RPE\s*[\d.,–-]+/i);push(e,'kg',[kg?kg+' kg':'',rpe?'RPE '+rpe:alt?.[0]].filter(Boolean).join(', '))}}save();draw()}
+function showBg(){let d;try{d=localStorage.getItem('gym_bg')}catch(e){}$('bg').style.backgroundImage=d?`url(${d})`:'';$('bg').firstElementChild.style.display=d?'none':''}
+function setBg(inp){const img=new Image;img.onload=()=>{const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{localStorage.setItem('gym_bg',c.toDataURL('image/jpeg',.8))}catch(e){alert('Bild zu groß')}showBg()};img.src=URL.createObjectURL(inp.files[0])}
 
 function chart(lab,val,bars){if(!val.length)return'<p class="mut">Noch keine Daten.</p>';
-const W=340,H=150,max=Math.max(...val)||1,min=bars?0:Math.min(...val),span=max-min||1,n=val.length;
-const x=i=>bars?34+i*(W-34)/n:34+(n>1?i*(W-44)/(n-1):150),y=v=>125-(v-min)/span*110,f=v=>Math.round(v*10)/10;
-let s=`<svg viewBox="0 0 ${W} ${H}"><text x="0" y="16">${f(max)}</text><text x="0" y="125">${f(min)}</text>`;
-if(bars)val.forEach((v,i)=>s+=`<rect x="${x(i)+3}" y="${y(v)}" width="${(W-34)/n-6}" height="${125-y(v)}" fill="${C[i%7]}"><title>${f(v)}</title></rect><text x="${x(i)+3}" y="140">${esc(String(lab[i]).slice(0,7))}</text>`);
-else{s+=`<polyline fill="none" stroke="#1f6fd1" stroke-width="3" points="${val.map((v,i)=>x(i)+','+y(v))}"/>`;val.forEach((v,i)=>s+=`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#d7263d"><title>${esc(lab[i])}: ${f(v)}</title></circle>`);
+const W=340,H=150,Z=7,max=Math.max(...val)||1,min=bars?0:Math.min(...val),span=max-min||1,n=val.length;
+const x=i=>bars?34+i*(W-34)/n:34+(n>1?i*(W-44)/(n-1):150),y=v=>125-(v-min)/span*108,f=v=>Math.round(v*10)/10;
+let s=`<svg viewBox="0 0 ${W} ${H}"><text x="0" y="18">${f(max)}</text><text x="0" y="125">${f(min)}</text>`;
+if(bars)val.forEach((v,i)=>{const X=x(i)+3,w=Math.max(2,(W-34)/n-6-Z),Y=y(v);s+=`<rect x="${X}" y="${Y}" width="${w}" height="${125-Y}"><title>${f(v)}</title></rect><polygon class="t" points="${X},${Y} ${X+Z},${Y-Z} ${X+w+Z},${Y-Z} ${X+w},${Y}"/><polygon class="s" points="${X+w},${Y} ${X+w+Z},${Y-Z} ${X+w+Z},${125-Z} ${X+w},125"/><text x="${X}" y="140">${esc(String(lab[i]).slice(0,7))}</text>`});
+else{const P=val.map((v,i)=>[x(i),y(v)]);s+=`<polygon class="a" points="${P.join(' ')} ${P.at(-1)[0]},128 ${P[0][0]},128"/>`;
+P.slice(1).forEach(([b,c],i)=>{const[a,d]=P[i];s+=`<polygon class="s" points="${a},${d} ${b},${c} ${b+Z},${c-Z} ${a+Z},${d-Z}"/>`});
+s+=`<polyline fill="none" points="${P.join(' ')}"/>`;if(n<=40)P.forEach(([a,b],i)=>s+=`<circle cx="${a}" cy="${b}" r="3"><title>${esc(lab[i])}: ${f(val[i])}</title></circle>`);
 s+=`<text x="34" y="143">${esc(lab[0])}</text><text x="${W}" y="143" text-anchor="end">${esc(lab.at(-1))}</text>`}return s+'</svg>'}
 const box=(h,b)=>`<section class="box"><h2>${h}</h2>${b}</section>`;
 
@@ -98,7 +116,7 @@ return T.length?'<ul>'+T.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>':'<p class
 const V={
 Plan(){const weeks=uniq(S.plan.map(e=>e.week)),W=S.plan.filter(e=>e.week==week),D=uniq(W.map(e=>e.day));if(!D.includes(day))day=D[0]||'';
 const dv=D.map(d=>sum(W.filter(e=>e.day==d).map(e=>e.sets*(e.reps||1)))),mx=Math.max(...dv,1);
-return `<h1>Trainingsplan</h1><details class="box" ${S.plan.length?'':'open'}><summary>Google Sheet importieren</summary><p><input id="url" type="url" placeholder="Freigabe-Link einfügen" value="${esc(S.url)}"></p><button onclick="load()">Plan importieren</button></details><p>${esc(msg)}</p>`+
+return `<h1>Trainingsplan</h1><details class="box" ${S.plan.length?'':'open'}><summary>Import & Einstellungen</summary><p><input id="url" type="url" placeholder="Freigabe-Link einfügen" value="${esc(S.url)}"></p><button onclick="load()">Plan importieren</button><p><input type="url" placeholder="Web-App-Adresse zum Zurückschreiben" value="${esc(S.api)}" onchange="S.api=this.value.trim();save();flush()"></p><p><input type="password" placeholder="Passwort aus dem Skript" value="${esc(S.pw)}" onchange="S.pw=this.value;save();flush()"></p><p><label>Eigenes Hintergrundfoto <input type="file" accept="image/*" onchange="setBg(this)"></label></p><button onclick="localStorage.removeItem('gym_bg');showBg()">Standardbild</button></details><p id="msg">${esc(msg)}</p>`+
 (S.plan.length?`<select onchange="week=+this.value;draw()">${weeks.map(w=>`<option value="${w}" ${w==week?'selected':''}>Woche ${w}</option>`).join('')}</select>
 <div class="bar">${D.map((d,i)=>`<button class="${d==day?'on':''}" style="--h:${6+dv[i]/mx*54}px" onclick="day=uniq(S.plan.filter(e=>e.week==week).map(e=>e.day))[${i}];draw()">${esc(d.slice(0,14))}</button>`).join('')}</div><h2>${esc(day)}</h2>`+
 S.plan.map((e,i)=>{if(e.week!=week||e.day!=day)return'';const c=cur(e),inp=(p,k,v,l)=>`<label>${l} <input id="${p+i}" type="number" step="any" value="${v||''}" onchange="set(${i},'${k}',this.value)"></label> `;
@@ -132,8 +150,8 @@ return '<h1>Enduro 3 Health</h1>'+uniq(keys.map(k=>k.split('.')[0])).map(p=>{con
 return `<h2 style="margin-top:18px">${esc(k.slice(p.length+1).replace(/([a-z])([A-Z])/g,'$1 $2'))}</h2><div>Zuletzt <b>${v.at(-1)}</b> · Ø 7 Werte ${Math.round(sum(w)/w.length*10)/10}</div>`+chart(l,v)}).join('')+'</details>'}).join('')};
 function addPR(){const name=$('pn').value.trim(),kg=num($('pk').value);if(!name||!kg)return alert('Übung und kg eintragen');S.prs.push({t:Date.now(),name,kg,reps:num($('pw').value)||1,date:$('pd').value||today()});save();draw()}
 async function file(i){try{const j=JSON.parse(await i.files[0].text());if(j.days)S.garmin=j;else if(j.log)S=j;else throw 0;save();draw()}catch(e){alert('Diese Datei passt nicht.')}}
-function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='gym-sicherung-'+today()+'.json';a.click()}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,(k,v)=>k=='pw'?undefined:v)],{type:'application/json'}));a.download='gym-sicherung-'+today()+'.json';a.click()}
 function draw(){$('app').innerHTML=V[tab]();$('nav').innerHTML=Object.keys(V).map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';draw();scrollTo(0,0)">${t}</button>`).join('')}
-week=S.plan[0]?.week||1;draw();
+week=S.plan[0]?.week||1;draw();showBg();flush();addEventListener('online',flush);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
