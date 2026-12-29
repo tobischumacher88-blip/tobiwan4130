@@ -1,4 +1,4 @@
-const PASSWORT = 'bitte-aendern';
+const PASSWORT = '4130Cashroll';
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
