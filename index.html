@@ -118,7 +118,7 @@ return T.length?'<ul>'+T.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>':'<p class
 const V={
 Plan(){const weeks=uniq(S.plan.map(e=>e.week)),W=S.plan.filter(e=>e.week==week),D=uniq(W.map(e=>e.day));if(!D.includes(day))day=D[0]||'';
 const dv=D.map(d=>sum(W.filter(e=>e.day==d).map(e=>e.sets*(e.reps||1)))),mx=Math.max(...dv,1);
-return `<h1>Trainingsplan</h1><details class="box" ${S.plan.length?'':'open'}><summary>Import & Einstellungen</summary><p><input id="url" type="url" placeholder="Freigabe-Link einfügen" value="${esc(S.url)}"></p><button onclick="load()">Plan importieren</button><p><label>Eigenes Hintergrundfoto <input type="file" accept="image/*" onchange="setBg(this)"></label></p><button onclick="localStorage.removeItem('gym_bg');showBg()">Standardbild</button></details><p id="msg">${esc(msg)}</p>`+
+return `<h1>Trainingsplan</h1><details class="box" ${S.plan.length?'':'open'}><summary>Import & Einstellungen</summary><p><input id="url" type="url" placeholder="Freigabe-Link einfügen" value="${esc(S.url)}"></p><button onclick="load()">Plan importieren</button><p><label>Eigenes Hintergrundfoto <input type="file" accept="image/*" onchange="setBg(this)"></label></p><button onclick="resetBg()">Standardbild</button></details><p id="msg">${esc(msg)}</p>`+
 (S.plan.length?`<select onchange="week=+this.value;draw()">${weeks.map(w=>`<option value="${w}" ${w==week?'selected':''}>Woche ${w}</option>`).join('')}</select>
 <div class="bar">${D.map((d,i)=>`<button class="${d==day?'on':''}" style="--h:${6+dv[i]/mx*54}px" onclick="day=uniq(S.plan.filter(e=>e.week==week).map(e=>e.day))[${i}];draw()">${esc(d.slice(0,14))}</button>`).join('')}</div><h2>${esc(day)}</h2>`+
 S.plan.map((e,i)=>{if(e.week!=week||e.day!=day)return'';const c=cur(e),inp=(p,k,v,l)=>`<label>${l} <input id="${p+i}" type="number" step="any" value="${v||''}" onchange="set(${i},'${k}',this.value)"></label> `;
@@ -244,7 +244,7 @@ box('Ergebnisse vom Client'+(c.res?' ('+esc(c.res.at)+')':''),`<textarea id="rin
 (P.length?absch(c,c.n,rowsOf(P,e=>by[e.id])):'')+
 box('App-Link für '+esc(c.n),`<input id="lk" readonly value="${esc(link(c))}"><p><button onclick="share($('lk').value,'Trainings-App')">Link teilen</button> <button onclick="navigator.clipboard.writeText($('lk').value).then(()=>alert('Kopiert'))">Kopieren</button></p><p class="mut">Android: Link in Chrome öffnen, Menü, App installieren.<br>iPhone: Link in Safari öffnen, Teilen, Zum Home-Bildschirm.<br>Ändert sich der Sheet-Link, den Link neu senden.</p>`)+`<button onclick="delC('${c.id}')">Client löschen</button>`}
 const plan0=V.Plan;V.Plan=()=>{const h=plan0();if(!CL)return h;const W=S.plan.filter(e=>e.week==week),n=W.filter(e=>S.log[e.id]).length,p=Math.round(n/(W.length||1)*100);
-return h.replace(/<details class="box"[\s\S]*?<\/details>/,()=>`<div class="box hero"><div class="ring" style="--p:${p}%"><b>${p}%</b></div><div><b>🐆 Hallo ${esc(CL.n)}!</b><br><span class="mut">Woche ${week}: ${n}/${W.length} Übungen</span><br><button onclick="refresh()">Plan aktualisieren</button></div></div>`)};
+return h.replace(/<details class="box"[\s\S]*?<\/details>/,()=>`<div class="box hero"><div class="ring" style="--p:${p}%"><b>${p}%</b></div><div><b>🐆 Hallo ${esc(CL.n)}!</b><br><span class="mut">Woche ${week}: ${n}/${W.length} Übungen</span><br><button onclick="refresh()">Plan aktualisieren</button></div></div><details class="box"><summary>🎨 Hintergrund ändern</summary><p><input type="file" accept="image/*" onchange="setBg(this)"></p><button onclick="resetBg()">Standard</button> <button onclick="resetBg('none')">Leopardenmuster</button></details>`)};
 const set1=set;set=(i,k,v)=>{set1(i,k,v);const e=S.plan[i];if(k=='done'&&v&&S.plan.filter(x=>x.week==e.week&&x.day==e.day).every(x=>S.log[x.id])){let img;try{img=localStorage.getItem('gym_bg')}catch(x){}const d=document.createElement('div');d.id='party';d.innerHTML=(CL?`<img src="party-client.jpg" alt="" onerror="this.outerHTML=LEO">`:`<img src="party-admin.jpg" alt="" onerror="this.outerHTML=CAR">`)+`<b>Super, weiter so!<br>Du bist spitze!</b><button>Bestätigen</button>`;d.querySelector('button').onclick=()=>d.remove();document.body.append(d)}};
 const slim=()=>({clients:S.clients.map(c=>({...c,plan:undefined})),log:S.log,prs:S.prs,wish:S.wish,plan:S.plan,url:S.url});
 let pulling=false,st,smsg='';
@@ -257,8 +257,13 @@ function connect(){S.sync=$('sy').value.trim();S.t=0;lsv();pull()}
 const adm0=V.Admin;V.Admin=()=>adm0()+box('Geräte-Sync',`<p class="mut">Speichert Clients, Ergebnisse und Rekorde in deinem Google-Speicher und lädt sie auf jedem Gerät.</p><input id="sy" type="url" placeholder="Speicher-Adresse (/exec)" value="${esc(S.sync||'')}"><p><button onclick="connect()">Verbinden</button></p><p class="mut">${esc(S.sync?smsg||'Verbunden':'Nicht verbunden')}</p>`);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')pull()});
 const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
-function tryBg(l){const n=l.shift();if(!n)return;const im=new Image;im.onload=()=>{const s=$('bg').style;s.backgroundImage=`url(${n})`;s.backgroundSize='cover';s.backgroundPosition='center';s.backgroundRepeat='no-repeat';$('bg').firstElementChild.style.display='none'};im.onerror=()=>tryBg(l);im.src=n}
-tryBg(CL?['bg-'+slug(CL.n)+'.jpg','bg-client.jpg']:['bg-admin.jpg']);
+const BGK=CL?'gym_bg_'+CL.i:'gym_bg',rdBg=()=>{try{return localStorage.getItem(BGK)}catch(e){}};
+function applyBg(n){const s=$('bg').style;s.backgroundImage=n?`url(${n})`:'';s.backgroundSize=n?'cover':'';s.backgroundPosition='center';s.backgroundRepeat='no-repeat';$('bg').firstElementChild.style.display=n?'none':''}
+function tryBg(l){const n=l.shift();if(!n)return applyBg(null);const im=new Image;im.onload=()=>applyBg(n);im.onerror=()=>tryBg(l);im.src=n}
+showBg=()=>{const d=rdBg();if(d=='none')return applyBg(null);if(d)return applyBg(d);tryBg(CL?['bg-'+slug(CL.n)+'.jpg','bg-client.jpg']:['bg-admin.jpg'])};
+setBg=inp=>{const img=new Image;img.onload=()=>{const s=Math.min(1,2560/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{localStorage.setItem(BGK,c.toDataURL('image/jpeg',.82))}catch(e){alert('Bild zu groß, bitte ein kleineres wählen')}showBg()};img.src=URL.createObjectURL(inp.files[0])};
+function resetBg(v){try{v?localStorage.setItem(BGK,v):localStorage.removeItem(BGK)}catch(e){}showBg()}
+showBg();
 if(CL)refresh();else{draw();pull()}
 </script>
 </body></html>
