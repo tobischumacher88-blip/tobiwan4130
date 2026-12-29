@@ -2,8 +2,8 @@
 // Trage unten die Spreadsheet-IDs aus den jeweiligen Google-Sheet-URLs ein.
 // Die IDs sind der Teil zwischen /spreadsheets/d/ und /edit.
 const NUTZER = {
-  A: {user: 'Tobi', pw: '4130Cashroll', name: 'Tobi', blatt: 'Traininsplan_Claud', sheetId: '1E0M5tCsZ2b5YwurojW5jdx9HKf8lya5zy4QT_c_5LOE'},
-  B: {user: 'Vanessa', pw: '1987Panther13', name: 'Vanessa', blatt: 'Vanessa_Plan_1', sheetId: '1tIN24YYvL-vBlsFlHkEbgKjUaotO8qUWNUb6qcZX-Nc'}
+  A: {user: 'Tobi', name: 'Tobi', blatt: 'Traininsplan_Claud', sheetId: '1E0M5tCsZ2b5YwurojW5jdx9HKf8lya5zy4QT_c_5LOE'},
+  B: {user: 'Vanessa', name: 'Vanessa', blatt: 'Vanessa_Plan_1', sheetId: '1tIN24YYvL-vBlsFlHkEbgKjUaotO8qUWNUb6qcZX-Nc'}
 };
 
 // Browser-Kommunikation über JSONP: vermeidet den CORS-Fehler „Failed to fetch“.
@@ -38,10 +38,7 @@ function handleRequest(d) {
   try {
     const role = d.user;
     const account = NUTZER[role];
-    if (!account || account.pw !== d.pw) {
-      Utilities.sleep(1000);
-      return 'Falsches Passwort';
-    }
+    if (!account) return 'Unbekannter Benutzer';
 
     // Tobi darf seinen eigenen Plan und zum Lesen auch Vanessas Plan anfragen.
     const targetRole = role === 'A' && ((d.action === 'plan' && d.who === 'B') || d.action === 'changes') ? 'B' : role;
