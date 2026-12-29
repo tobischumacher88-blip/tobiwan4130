@@ -40,13 +40,13 @@ nav button{flex:1;border:0;border-radius:0;padding:18px 0;letter-spacing:0;font-
 <path fill="none" stroke="#111" stroke-width="5" opacity=".6" d="M-10 790Q60 700 150 700M20 800Q90 720 220 690"/><g fill="#ddd" opacity=".35"><ellipse cx="105" cy="705" rx="42" ry="22"/><ellipse cx="65" cy="722" rx="36" ry="24"/><ellipse cx="135" cy="722" rx="30" ry="15"/></g>
 <g transform="translate(215 672) rotate(-11)"><path fill="#ffb300" d="M-90 14Q-92-12-55-15L-24-38Q10-46 38-22L82-12Q96-4 92 16Z"/><path fill="#14181f" d="M-18-33Q9-39 29-19L-38-18Z"/><path fill="#14181f" d="M-90 10H92V18H-88Z"/><g fill="#0b0b0b"><ellipse cx="-52" cy="17" rx="19" ry="19"/><ellipse cx="55" cy="17" rx="19" ry="19"/></g><g fill="#c8ccd2"><ellipse cx="-52" cy="17" rx="8" ry="8"/><ellipse cx="55" cy="17" rx="8" ry="8"/></g></g></svg></div><main id="app"></main><nav id="nav"></nav>
 <script>
-const CL=(()=>{try{const m=location.hash.match(/c=([^&]+)/);let r=m&&m[1];if(r)localStorage.setItem('gym_client',r);else if(!localStorage.getItem('gym_admin'))r=localStorage.getItem('gym_client');return r?JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(r))))):null}catch(e){return null}})();
+const CL=(()=>{try{if(/[#&]admin/.test(location.hash)){localStorage.setItem('gym_admin','1');localStorage.removeItem('gym_client');history.replaceState(null,'',location.pathname);return null}const m=location.hash.match(/c=([^&]+)/);let r=m&&m[1];if(r)localStorage.setItem('gym_client',r);else if(!localStorage.getItem('gym_admin'))r=localStorage.getItem('gym_client');return r?JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(r))))):null}catch(e){return null}})();
 const KEY=CL?'gym_c_'+CL.i:'gym_v1';
 const $=i=>document.getElementById(i),C=['#d7263d','#1f6fd1','#b98500','#1f9d63','#6b4bc4','#14808c','#7a5540'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let S={api:'',pw:'',gid:0,q:[],url:'',plan:[],log:{},prs:[],garmin:null},tab='Plan',week=1,day='',sel='',met='',msg='';
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Speicher voll oder gesperrt')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Speicher voll oder gesperrt')};typeof pushSync=='function'&&pushSync()};
 const today=()=>new Date().toLocaleDateString('sv'),num=s=>parseFloat(String(s).replace(',','.'))||0,uniq=a=>[...new Set(a)];
 const vol=e=>e.sets*e.reps*e.kg,e1=(kg,r)=>Math.round(kg*(1+r/30)*10)/10,sum=a=>a.reduce((x,y)=>x+y,0);
 const groups=[['Beine',/bein|knie|squat|ausfall|lunge|waden|calf|hip|glute|rumän|rdl|leg/i],['Schultern',/schulter|shoulder|seitheb|lateral|military|overhead|face|shrug/i],['Brust',/bank|bench|brust|fly|liegest|push.?up|chest|butterfly/i],['Rücken',/ruder|klimm|lat|kreuz|deadlift|row|pull|rücken/i],['Arme',/bizeps|biceps|trizeps|triceps|curl|dips/i],['Core',/bauch|plank|crunch|core|sit|chop/i]];
@@ -245,7 +245,20 @@ box('Ergebnisse vom Client'+(c.res?' ('+esc(c.res.at)+')':''),`<textarea id="rin
 box('App-Link für '+esc(c.n),`<input id="lk" readonly value="${esc(link(c))}"><p><button onclick="share($('lk').value,'Trainings-App')">Link teilen</button> <button onclick="navigator.clipboard.writeText($('lk').value).then(()=>alert('Kopiert'))">Kopieren</button></p><p class="mut">Android: Link in Chrome öffnen, Menü, App installieren.<br>iPhone: Link in Safari öffnen, Teilen, Zum Home-Bildschirm.<br>Ändert sich der Sheet-Link, den Link neu senden.</p>`)+`<button onclick="delC('${c.id}')">Client löschen</button>`}
 const plan0=V.Plan;V.Plan=()=>{const h=plan0();if(!CL)return h;const W=S.plan.filter(e=>e.week==week),n=W.filter(e=>S.log[e.id]).length,p=Math.round(n/(W.length||1)*100);
 return h.replace(/<details class="box"[\s\S]*?<\/details>/,()=>`<div class="box hero"><div class="ring" style="--p:${p}%"><b>${p}%</b></div><div><b>🐆 Hallo ${esc(CL.n)}!</b><br><span class="mut">Woche ${week}: ${n}/${W.length} Übungen</span><br><button onclick="refresh()">Plan aktualisieren</button></div></div>`)};
-const set1=set;set=(i,k,v)=>{set1(i,k,v);const e=S.plan[i];if(k=='done'&&v&&S.plan.filter(x=>x.week==e.week&&x.day==e.day).every(x=>S.log[x.id])){let img;try{img=localStorage.getItem('gym_bg')}catch(x){}const d=document.createElement('div');d.id='party';d.innerHTML=(CL?LEO:img?`<img src="${img}" alt="">`:CAR)+`<b>Super, weiter so!<br>Du bist spitze!</b><button>Bestätigen</button>`;d.querySelector('button').onclick=()=>d.remove();document.body.append(d)}};
-if(CL)refresh();else draw();
+const set1=set;set=(i,k,v)=>{set1(i,k,v);const e=S.plan[i];if(k=='done'&&v&&S.plan.filter(x=>x.week==e.week&&x.day==e.day).every(x=>S.log[x.id])){let img;try{img=localStorage.getItem('gym_bg')}catch(x){}const d=document.createElement('div');d.id='party';d.innerHTML=(CL?`<img src="party-client.jpg" alt="" onerror="this.outerHTML=LEO">`:`<img src="party-admin.jpg" alt="" onerror="this.outerHTML=CAR">`)+`<b>Super, weiter so!<br>Du bist spitze!</b><button>Bestätigen</button>`;d.querySelector('button').onclick=()=>d.remove();document.body.append(d)}};
+const slim=()=>({clients:S.clients.map(c=>({...c,plan:undefined})),log:S.log,prs:S.prs,wish:S.wish,plan:S.plan,url:S.url});
+let pulling=false,st,smsg='';
+const lsv=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function pushSync(){if(CL||!S.sync||pulling)return;clearTimeout(st);st=setTimeout(async()=>{S.t=Date.now();lsv();try{const t=await(await fetch(S.sync,{method:'POST',body:JSON.stringify({a:'put',data:{t:S.t,data:slim()}})})).text();if(t!='OK')throw 0;smsg='Gespeichert '+new Date().toLocaleTimeString('de')}catch(e){smsg='Nicht synchronisiert, wird beim nächsten Speichern erneut versucht'}if(tab=='Admin')draw()},1500)}
+async function pull(){if(CL||!S.sync)return;pulling=true;try{const t=await(await fetch(S.sync,{method:'POST',body:JSON.stringify({a:'get'})})).text();if(t.trim().startsWith('<'))throw 0;const r=JSON.parse(t);
+if(r.t&&r.t>(S.t||0)){const old={};S.clients.forEach(c=>old[c.id]=c.plan);Object.assign(S,r.data);S.t=r.t;S.clients.forEach(c=>c.plan=old[c.id]);lsv();smsg='Daten aus dem Cloud-Speicher geladen';pulling=false;draw();for(const c of S.clients)if(c.u)try{c.plan=await fetchPlan(c.u)}catch(e){}draw()}
+else if(!r.t||(S.t||0)>r.t){pulling=false;pushSync()}else smsg='Synchron'}catch(e){smsg='Sync-Fehler: Adresse prüfen'}pulling=false;if(tab=='Admin')draw()}
+function connect(){S.sync=$('sy').value.trim();S.t=0;lsv();pull()}
+const adm0=V.Admin;V.Admin=()=>adm0()+box('Geräte-Sync',`<p class="mut">Speichert Clients, Ergebnisse und Rekorde in deinem Google-Speicher und lädt sie auf jedem Gerät.</p><input id="sy" type="url" placeholder="Speicher-Adresse (/exec)" value="${esc(S.sync||'')}"><p><button onclick="connect()">Verbinden</button></p><p class="mut">${esc(S.sync?smsg||'Verbunden':'Nicht verbunden')}</p>`);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')pull()});
+const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+function tryBg(l){const n=l.shift();if(!n)return;const im=new Image;im.onload=()=>{const s=$('bg').style;s.backgroundImage=`url(${n})`;s.backgroundSize='cover';s.backgroundPosition='center';s.backgroundRepeat='no-repeat';$('bg').firstElementChild.style.display='none'};im.onerror=()=>tryBg(l);im.src=n}
+tryBg(CL?['bg-'+slug(CL.n)+'.jpg','bg-client.jpg']:['bg-admin.jpg']);
+if(CL)refresh();else{draw();pull()}
 </script>
 </body></html>
