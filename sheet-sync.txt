@@ -1,0 +1,28 @@
+const PASSWORT = 'bitte-aendern';
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const d = JSON.parse(e.postData.contents);
+    if (d.pw !== PASSWORT) return out('Falsches Passwort');
+    const sh = SpreadsheetApp.getActive().getSheets().find(s => s.getSheetId() == d.gid);
+    if (!sh) return out('Blatt nicht gefunden');
+    const v = sh.getDataRange().getDisplayValues();
+    if (!v[d.row]) return out('Zeile fehlt');
+    let h = d.row;
+    while (h >= 0 && !v[h].some(c => /^übung/i.test(c.trim()))) h--;
+    if (h < 0) return out('Kopfzeile fehlt');
+    const col = re => v[h].findIndex(c => re.test(c.trim()));
+    const spalten = {sx: /sätze|^satz/i, s: /sätze|^satz/i, r: /^wdh|^wieder/i, kg: /gewicht|^kg/i, status: /status/i};
+    if (v[d.row][col(/^übung/i)].trim() !== d.name) return out('Zeile passt nicht, bitte neu importieren');
+    const ziel = col(spalten[d.field]);
+    if (ziel < 0) return out('Spalte fehlt: ' + d.field);
+    sh.getRange(d.row + 1, ziel + 1).setValue(String(d.value).replace(/^[=+]/, "'$&"));
+    return out('OK');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function out(t) { return ContentService.createTextOutput(t); }
