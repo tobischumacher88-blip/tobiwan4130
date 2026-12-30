@@ -57,7 +57,7 @@ if(q){if(x=='"'&&t[i+1]=='"'){c+='"';i++}else if(x=='"')q=false;else c+=x}
 else if(x=='"')q=true;else if(x==','){R.at(-1).push(c);c=''}else if(x=='\n'){R.at(-1).push(c);c='';R.push([])}else if(x!='\r')c+=x}
 R.at(-1).push(c);return R}
 
-function parse(R){let col=null,w=1,d='Tag 1',out=[];for(const[row,r] of R.entries()){
+function parse(R){let col=null,w=1,d='Tag 1',out=[],cnt={};for(const[row,r] of R.entries()){
 const f=re=>r.findIndex(c=>re.test(c.trim()));
 if(f(/^übung/i)>=0){col={ex:f(/^übung/i),day:f(/tag|einheit/i),s:f(/sätze|^satz/i),r:f(/^wdh|^wieder/i),kg:f(/gewicht|^kg/i),note:f(/bemerk/i),nz:f(/^notiz/i),zt:f(/^zeit|^dauer/i),h:r.map(c=>c.trim())};continue}
 const wm=r.join(' ').match(/Woche\s*(\d+)/i),g=k=>col&&col[k]>=0?(r[col[k]]||'').trim():'';
@@ -65,7 +65,7 @@ if(wm&&!g('s')){w=+wm[1];d='Tag 1'}
 if(!col)continue;if(g('day'))d=g('day').replace(/\s+/g,' ');
 const n=g('ex'),s=g('s');if(!n||!s)continue;
 const m=s.match(/(\d+)\s*[x×]\s*(\d+)/i),k=g('kg'),km=k.match(/(\d+(?:[.,]\d+)?)\s*kg/i)||k.match(/^(\d+(?:[.,]\d+)?)$/);
-out.push({row,sep:col.r>=0,raw:k,id:[w,d,n,out.length].join('|'),week:w,day:d,name:n,sets:m?+m[1]:parseInt(s)||1,reps:m?+m[2]:parseInt(g('r'))||0,kg:km?num(km[1]):0,hint:k,note:g('note'),nz:g('nz'),zt:g('zt'),hz:col.zt>=0,x:col.h.map((t,i)=>[t,(r[i]||'').trim()]).filter(([t,v],i)=>t&&v&&![col.ex,col.day,col.s,col.r,col.kg,col.note,col.nz,col.zt].includes(i))})}
+out.push({row,sep:col.r>=0,raw:k,id:(()=>{const ck=[w,d,n].join('|');return ck+'|'+(cnt[ck]=(cnt[ck]??-1)+1)})(),week:w,day:d,name:n,sets:m?+m[1]:parseInt(s)||1,reps:m?+m[2]:parseInt(g('r'))||0,kg:km?num(km[1]):0,hint:k,note:g('note'),nz:g('nz'),zt:g('zt'),hz:col.zt>=0,x:col.h.map((t,i)=>[t,(r[i]||'').trim()]).filter(([t,v],i)=>t&&v&&![col.ex,col.day,col.s,col.r,col.kg,col.note,col.nz,col.zt].includes(i))})}
 return out}
 
 async function load(){const u=$('url').value.trim(),id=u.match(/\/d\/([\w-]{20,})/),gid=(u.match(/gid=(\d+)/)||[])[1]||0;
@@ -73,7 +73,7 @@ const tries=id&&!u.includes('/d/e/')?[`https://docs.google.com/spreadsheets/d/${
 msg='Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ prüfen.';
 for(const x of tries){try{const res=await fetch(x),t=await res.text();if(!res.ok||t.trim().startsWith('<'))continue;
 const p=parse(csv(t));if(!p.length){msg='Sheet geladen, aber keine Zeilen mit „Übung“ und „Sätze“ gefunden.';continue}
-S.plan=p;S.url=u;S.gid=+gid;S.q=[];week=p[0].week;day='';msg=p.length+' Übungen importiert';save();break}catch(e){}}draw()}
+S.plan=mergeEx(p);S.url=u;S.gid=+gid;S.q=[];week=p[0].week;day='';msg=p.length+' Übungen importiert';save();break}catch(e){}}draw()}
 
 const cur=e=>{const l=S.log[e.id];if(l)return l;const last=Object.values(S.log).filter(x=>x.name==e.name).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);return{...e,kg:e.kg||last?.kg||0}};
 function push(e,field,value){if(!S.api||e.row==null)return;(S.q??=[]).push({gid:S.gid,row:e.row,name:e.name,field,value});save();flush()}
@@ -215,7 +215,7 @@ async function fetchPlan(u){const id=u.match(/\/d\/([\w-]{20,})/),gid=(u.match(/
 const tries=id&&!u.includes('/d/e/')?[`https://docs.google.com/spreadsheets/d/${id[1]}/export?format=csv&gid=${gid}`,`https://docs.google.com/spreadsheets/d/${id[1]}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}`]:[u];
 for(const x of tries){try{const r=await fetch(x),t=await r.text();if(!r.ok||t.trim().startsWith('<'))continue;const p=parse(csv(t));if(p.length)return p}catch(e){}}
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
-async function refresh(){try{S.plan=await fetchPlan(CL.u);if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
+async function refresh(){try{S.plan=mergeEx(await fetchPlan(CL.u));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
 const TABS=()=>CL?['Plan','Statistik','Kraft','Rekorde','Abschluss']:['Admin','Plan','Statistik','Kraft','Garmin','Health','Rekorde','Abschluss',...S.clients.map(c=>'c:'+c.id)];
 draw=()=>{if(!TABS().includes(tab))tab=TABS()[0];$('app').innerHTML=tab.startsWith('c:')?CV(tab.slice(2)):V[tab]();$('nav').innerHTML=TABS().map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';draw();scrollTo(0,0)">${LBL(t)}</button>`).join('')};
@@ -224,10 +224,10 @@ function useLink(){try{const r=$('cl').value.match(/c=([^&\s]+)/)[1];unb64(decod
 async function addClient(){const n=$('cn').value.trim(),u=$('cu').value.trim();if(!n)return alert('Name eintragen');const c={id:uid(),n,u};S.clients.push(c);save();tab='c:'+c.id;draw();if(u)await loadC(c.id)}
 async function loadC(id){const c=cl(id);c.u=($('csu')?.value||c.u||'').trim();try{c.plan=await fetchPlan(c.u);c.msg=c.plan.length+' Übungen geladen'}catch(x){c.msg=x.message}save();draw()}
 function delC(id){if(confirm('Client samt Daten löschen?')){S.clients=S.clients.filter(c=>c.id!=id);save();tab='Admin';draw()}}
-function importRes(id){try{const c=cl(id),j=unb64($('rin').value.trim().replace(/^GYM1:/,''));c.res={t:j.t||Date.now(),at:new Date(j.t||Date.now()).toLocaleString('de',{dateStyle:'short',timeStyle:'short'}),log:j.log||[],prs:j.prs||[],wish:j.wish||'',notes:j.notes||{},zt:j.zt||{}};save();draw()}catch(e){alert('Ergebnis-Code nicht erkannt')}}
+function importRes(id){try{const c=cl(id),j=unb64($('rin').value.trim().replace(/^GYM1:/,''));c.res={t:j.t||Date.now(),at:new Date(j.t||Date.now()).toLocaleString('de',{dateStyle:'short',timeStyle:'short'}),log:j.log||[],prs:j.prs||[],wish:j.wish||'',notes:j.notes||{},zt:j.zt||{},extras:j.extras||[]};save();draw()}catch(e){alert('Ergebnis-Code nicht erkannt')}}
 const link=c=>location.origin+location.pathname+'#c='+encodeURIComponent(b64(JSON.stringify({i:c.id,n:c.n,u:c.u,s:S.sync||undefined})));
 function share(t,title){if(navigator.share)navigator.share({title,text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Kopiert'))}
-async function sendRes(){const j={t:Date.now(),name:CL.n,log:Object.values(S.log).map(l=>({id:l.id,date:l.date,name:l.name,week:l.week,day:l.day,sets:l.sets,reps:l.reps,kg:l.kg,rpe:l.rpe})),prs:S.prs,wish:S.wish||'',notes:S.notes||{},zt:S.zt||{}};
+async function sendRes(){const j={t:Date.now(),name:CL.n,log:Object.values(S.log).map(l=>({id:l.id,date:l.date,name:l.name,week:l.week,day:l.day,sets:l.sets,reps:l.reps,kg:l.kg,rpe:l.rpe})),prs:S.prs,wish:S.wish||'',notes:S.notes||{},zt:S.zt||{},extras:S.extras||[]};
 if(CL.s){try{const t=await(await fetch(CL.s,{method:'POST',body:JSON.stringify({a:'send',id:CL.i,data:j})})).text();if(t!='OK')throw 0;alert('Gesendet am '+new Date(j.t).toLocaleString('de'));return}catch(e){alert('Direktes Senden hat nicht geklappt. Du kannst den Code stattdessen teilen.')}}
 share('GYM1:'+b64(JSON.stringify(j)),'Meine Ergebnisse')}
 function rowsOf(plan,get){return plan.map(e=>{const l=get(e);return{week:e.week,day:e.day,name:e.name,sets:l?l.sets:e.sets,reps:l?l.reps:e.reps,kg:l?l.kg:e.kg,rpe:l?.rpe||0,date:l?l.date:null}})}
@@ -237,27 +237,40 @@ let WI=S;
 function absch(o,name,rows,extra){WI=o;return box('Änderungswünsche für den nächsten Zyklus',`<textarea onchange="WI.wish=this.value;save();draw()">${esc(o.wish)}</textarea>`)+box('Zusammenfassung und Prompt',`<textarea id="prompt" style="min-height:300px">${esc(ptxt(name,rows,(extra?extra+'\n':'')+(o.wish||'')))}</textarea><p><button onclick="navigator.clipboard.writeText($('prompt').value).then(()=>alert('Kopiert'))">Prompt kopieren</button> <button onclick="pdf('${esc(name)}')">PDF herunterladen</button></p>`)}
 function pdf(n){if(!window.jspdf)return alert('PDF-Baustein nicht geladen, bitte online neu öffnen');const d=new jspdf.jsPDF();d.setFontSize(10);d.splitTextToSize($('prompt').value.replace(/[–—]/g,'-').replace(/[„“]/g,'"'),180).forEach((l,i)=>{if(i&&!(i%54))d.addPage();d.text(l,15,15+i%54*5)});d.save('training-'+n+'-'+today()+'.pdf')}
 V.Abschluss=()=>`<h1>Abschluss</h1>`+(CL?box('Ergebnisse senden','<p class="mut">Schickt deine Ergebnisse an den Trainer (z. B. per WhatsApp).</p><button onclick="sendRes()">An Trainer senden</button>'):'')+absch(S,CL?CL.n:'mich',rowsOf(S.plan,e=>S.log[e.id]));
-function CV(id){const c=cl(id);if(!c)return'';const P=c.plan||[],weeks=uniq(P.map(e=>e.week)),w=weeks.includes(c.w)?c.w:weeks[0],R=c.res?.log||[],by={};R.forEach(l=>by[l.id]=l);const wk=uniq(R.map(l=>l.week)).sort((a,b)=>a-b);
+function CV(id){const c=cl(id);if(!c)return'';const P=mergeEx(c.plan||[],c.res?.extras||[]),weeks=uniq(P.map(e=>e.week)),w=weeks.includes(c.w)?c.w:weeks[0],R=c.res?.log||[],by={};R.forEach(l=>by[k3(l.id)]=l);const wk=uniq(R.map(l=>l.week)).sort((a,b)=>a-b);
 return `<h1>${esc(c.n)}</h1>`+box('Sheet-Link',`<input id="csu" type="url" value="${esc(c.u)}" placeholder="Google-Sheet-Link"><p><button onclick="loadC('${c.id}')">Speichern &amp; Plan laden</button></p><p class="mut">${esc(c.msg||'')}</p>`)+
-(P.length?`<select onchange="cl('${c.id}').w=+this.value;draw()">${weeks.map(x=>`<option value="${x}" ${x==w?'selected':''}>Woche ${x}</option>`).join('')}</select>`+box('Plan Woche '+w,`<table>${P.filter(e=>e.week==w).map(e=>planRow(e,by[e.id],c.res?.notes,c.res?.zt)).join('')}</table>`):'')+
+(P.length?`<select onchange="cl('${c.id}').w=+this.value;draw()">${weeks.map(x=>`<option value="${x}" ${x==w?'selected':''}>Woche ${x}</option>`).join('')}</select>`+box('Plan Woche '+w,`<table>${P.filter(e=>e.week==w).map(e=>planRow(e,by[k3(e.id)],m3(c.res?.notes),m3(c.res?.zt))).join('')}</table>`):'')+
 (c.res?.wish?box('Änderungswünsche vom Client ('+esc(c.res.at)+')',`<p style="white-space:pre-wrap">${esc(c.res.wish)}</p>`):'')+box('Ergebnisse vom Client'+(c.res?' ('+esc(c.res.at)+')':''),`<textarea id="rin" placeholder="Ergebnis-Code des Clients einfügen"></textarea><p><button onclick="importRes('${c.id}')">Übernehmen</button>${S.sync?' <button onclick="inbox()">Jetzt abrufen</button>':''}</p>`+(wk.length?chart(wk.map(x=>'W'+x),wk.map(x=>sum(R.filter(l=>l.week==x).map(vol))),1)+'<p class="mut">Volumen je Woche (kg)</p>':'<p class="mut">Noch keine Ergebnisse.</p>'))+
-(P.length?statBoxes(P,R,true,w):'')+(P.length?absch(c,c.n,rowsOf(P,e=>by[e.id]),c.res?.wish?'Wünsche des Clients ('+c.res.at+'):\n'+c.res.wish:''):'')+
+(P.length?statBoxes(P,R,true,w):'')+(P.length?absch(c,c.n,rowsOf(P,e=>by[k3(e.id)]),c.res?.wish?'Wünsche des Clients ('+c.res.at+'):\n'+c.res.wish:''):'')+
 box('App-Link für '+esc(c.n),`<input id="lk" readonly value="${esc(link(c))}"><p><button onclick="share($('lk').value,'Trainings-App')">Link teilen</button> <button onclick="navigator.clipboard.writeText($('lk').value).then(()=>alert('Kopiert'))">Kopieren</button></p><p class="mut">Android: Link in Chrome öffnen, Menü, App installieren.<br>iPhone: Link in Safari öffnen, Teilen, Zum Home-Bildschirm.<br>Ändert sich der Sheet-Link, den Link neu senden.</p>`)+`<button onclick="delC('${c.id}')">Client löschen</button>`}
-const plan0=V.Plan;V.Plan=()=>{let h=plan0();if(!CL)return h;if(isScr())h=h.replace(/<div class="bar">[\s\S]*?<\/div>(?=<h2>)/,()=>scrBar());const W=S.plan.filter(e=>e.week==week),n=W.filter(e=>S.log[e.id]).length,p=Math.round(n/(W.length||1)*100);
+const plan0=V.Plan;V.Plan=()=>{let h=plan0();if(S.plan.length&&day)h+=addForm();if(!CL)return h;if(isScr())h=h.replace(/<div class="bar">[\s\S]*?<\/div>(?=<h2>)/,()=>scrBar());const W=S.plan.filter(e=>e.week==week),n=W.filter(e=>S.log[e.id]).length,p=Math.round(n/(W.length||1)*100);
 return h.replace(/<details class="box"[\s\S]*?<\/details>/,()=>`<div class="box hero"><div class="ring" style="--p:${p}%"><b>${p}%</b></div><div><b>🐆 Hallo ${esc(CL.n)}!</b><br><span class="mut">Woche ${week}: ${n}/${W.length} Übungen</span><br><button onclick="refresh()">Plan aktualisieren</button></div></div><details class="box"><summary>🎨 Hintergrund ändern</summary><p><input type="file" accept="image/*" onchange="setBg(this)"></p><button onclick="resetBg()">Standard</button> <button onclick="resetBg('none')">Leopardenmuster</button></details>`)};
 const set1=set;set=(i,k,v)=>{set1(i,k,v);const e=S.plan[i];if(k=='done'&&v&&S.plan.filter(x=>x.week==e.week&&x.day==e.day).every(x=>S.log[x.id])){let img;try{img=localStorage.getItem('gym_bg')}catch(x){}const d=document.createElement('div');d.id='party';d.innerHTML=(CL?`<img src="party-client.jpg" alt="" onerror="this.outerHTML=LEO">`:`<img src="party-admin.jpg" alt="" onerror="this.outerHTML=CAR">`)+`<b>Super, weiter so!<br>Du bist spitze!</b><button>Bestätigen</button>`;d.querySelector('button').onclick=()=>d.remove();document.body.append(d)}};
-const slim=()=>({clients:S.clients.map(c=>({...c,plan:undefined})),log:S.log,prs:S.prs,wish:S.wish,notes:S.notes,zt:S.zt,plan:S.plan,url:S.url});
+const slim=()=>({clients:S.clients.map(c=>({...c,plan:undefined})),log:S.log,prs:S.prs,wish:S.wish,notes:S.notes,zt:S.zt,extras:S.extras,plan:S.plan,url:S.url});
 let pulling=false,st,smsg='';
 const lsv=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function pushSync(){if(CL||!S.sync||pulling)return;clearTimeout(st);st=setTimeout(async()=>{S.t=Date.now();lsv();try{const t=await(await fetch(S.sync,{method:'POST',body:JSON.stringify({a:'put',data:{t:S.t,data:slim()}})})).text();if(t!='OK')throw 0;smsg='Gespeichert '+new Date().toLocaleTimeString('de')}catch(e){smsg='Nicht synchronisiert, wird beim nächsten Speichern erneut versucht'}if(tab=='Admin')draw()},1500)}
 async function pull(){if(CL||!S.sync)return;pulling=true;try{const t=await(await fetch(S.sync,{method:'POST',body:JSON.stringify({a:'get'})})).text();if(t.trim().startsWith('<'))throw 0;const r=JSON.parse(t);
 if(r.t&&r.t>(S.t||0)){const old={};S.clients.forEach(c=>old[c.id]=c.plan);Object.assign(S,r.data);S.t=r.t;S.clients.forEach(c=>c.plan=old[c.id]);lsv();smsg='Daten aus dem Cloud-Speicher geladen';pulling=false;draw();for(const c of S.clients)if(c.u)try{c.plan=await fetchPlan(c.u)}catch(e){}draw()}
 else if(!r.t||(S.t||0)>r.t){pulling=false;pushSync()}else smsg='Synchron'}catch(e){smsg='Sync-Fehler: Adresse prüfen'}pulling=false;if(tab=='Admin')draw();inbox()}
-async function inbox(){if(CL||!S.sync)return;try{const t=await(await fetch(S.sync,{method:'POST',body:JSON.stringify({a:'inbox'})})).text();if(t.trim().startsWith('<'))return;let ch=false;JSON.parse(t).forEach(r=>{const c=cl(r.id);if(!c||!r.data)return;if(!c.res||(r.data.t||0)>(c.res.t||0)){c.res={t:r.data.t,at:new Date(r.data.t).toLocaleString('de',{dateStyle:'short',timeStyle:'short'}),log:r.data.log||[],prs:r.data.prs||[],wish:r.data.wish||'',notes:r.data.notes||{},zt:r.data.zt||{}};ch=true}});if(ch){lsv();pushSync();draw()}}catch(e){}}
+async function inbox(){if(CL||!S.sync)return;try{const t=await(await fetch(S.sync,{method:'POST',body:JSON.stringify({a:'inbox'})})).text();if(t.trim().startsWith('<'))return;let ch=false;JSON.parse(t).forEach(r=>{const c=cl(r.id);if(!c||!r.data)return;if(!c.res||(r.data.t||0)>(c.res.t||0)){c.res={t:r.data.t,at:new Date(r.data.t).toLocaleString('de',{dateStyle:'short',timeStyle:'short'}),log:r.data.log||[],prs:r.data.prs||[],wish:r.data.wish||'',notes:r.data.notes||{},zt:r.data.zt||{},extras:r.data.extras||[]};ch=true}});if(ch){lsv();pushSync();draw()}}catch(e){}}
 const iv=setInterval(()=>{if(document.visibilityState=='visible')inbox()},60000);iv?.unref?.();
 function connect(){S.sync=$('sy').value.trim();S.t=0;lsv();pull()}
 const adm0=V.Admin;V.Admin=()=>adm0()+box('Geräte-Sync',`<p class="mut">Speichert Clients, Ergebnisse und Rekorde in deinem Google-Speicher und lädt sie auf jedem Gerät.</p><input id="sy" type="url" placeholder="Speicher-Adresse (/exec)" value="${esc(S.sync||'')}"><p><button onclick="connect()">Verbinden</button></p><p class="mut">${esc(S.sync?smsg||'Verbunden':'Nicht verbunden')}</p>`);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')pull()});
+const k3=id=>String(id).split('|').slice(0,3).join('|'),m3=o=>{const r={};for(const k in o||{})r[k3(k)]=o[k];return r};
+function mergeEx(plan,ex=S.extras||[]){const out=plan.slice();ex.forEach(e=>{if(out.some(x=>x.id==e.id))return;let k=-1;out.forEach((x,i)=>{if(x.week==e.week&&x.day==e.day)k=i});out.splice(k<0?out.length:k+1,0,e)});return out}
+function normalize(){const cnt={},m={};S.plan.forEach(e=>{const ck=[e.week,e.day,e.name].join('|'),n=cnt[ck]=(cnt[ck]??-1)+1,id=ck+'|'+n;if(e.id!=id){m[e.id]=id;e.id=id}});
+for(const k of ['log','notes','zt']){const o=S[k];if(!o)continue;for(const key of Object.keys(o)){const nk=m[key];if(nk&&!(nk in o)){o[nk]=o[key];if(o[nk]&&typeof o[nk]=='object')o[nk].id=nk;delete o[key]}}}}
+normalize();
+const addForm=()=>`<details class="box"><summary>＋ Übung hinzufügen (${esc(day)})</summary><p><input id="xn" placeholder="Übung"></p><p><label>Sätze <input id="xs" type="number" value="3"></label> <label>Wdh. <input id="xr" type="number" value="10"></label> <label>kg <input id="xk" type="number" step="any"></label></p><p><input id="xo" class="nt" placeholder="Notiz (optional)"></p><button onclick="addEx()">Hinzufügen</button><p class="mut">${(CL?CL.s:S.sync)?'Wird auch im Google Sheet unter diesem Tag eingetragen.':'Nur in der App gespeichert. Fürs Sheet ist der Cloud-Speicher nötig.'}</p></details>`;
+async function addEx(){const n=$('xn').value.trim();if(!n)return alert('Übung eintragen');
+const sets=num($('xs').value)||1,reps=num($('xr').value),kg=num($('xk').value),note=$('xo').value.trim(),wk=week,dy=day;
+let at=-1;S.plan.forEach((x,i)=>{if(x.week==wk&&x.day==dy)at=i});
+const nth=S.plan.filter(x=>x.week==wk&&x.day==dy&&x.name==n).length,e={id:[wk,dy,n,nth].join('|'),week:wk,day:dy,name:n,sets,reps,kg,hint:kg?kg+' kg':'',raw:'',note:'',nz:note,x:[],extra:true};
+S.plan.splice(at<0?S.plan.length:at+1,0,e);(S.extras??=[]).push(e);if(note)(S.notes??={})[e.id]=note;save();msg='Übung hinzugefügt';draw();
+const sheet=CL?CL.u:S.url,api=CL?CL.s:S.sync;
+if(sheet&&api){try{const t=await(await fetch(api,{method:'POST',body:JSON.stringify({a:'addrow',sheet,week:wk,day:dy,name:n,sets,reps,kg,note})})).text();msg=t=='OK'?'Übung auch im Sheet eingetragen':'Sheet: '+t}catch(x){msg='Übung gespeichert, Sheet nicht erreichbar'}draw()}}
 const roman=n=>{let r='';for(const[v,s]of[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){r+=s;n-=v}return r};
 const rr=n=>Math.round(n*10)/10;
 function claw(x1,y1,x2,y2,w){const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),nx=-dy/l*w/2,ny=dx/l*w/2,cx=(x1+x2)/2+ny*.5,cy=(y1+y2)/2-nx*.5;return `<path d="M${rr(x1+nx)} ${rr(y1+ny)}Q${rr(cx+nx*.7)} ${rr(cy+ny*.7)} ${rr(x2)} ${rr(y2)}Q${rr(cx-nx*.7)} ${rr(cy-ny*.7)} ${rr(x1-nx)} ${rr(y1-ny)}Z"/>`}
@@ -267,7 +280,7 @@ function scrBar(){const D=uniq(S.plan.filter(e=>e.week==week).map(e=>e.day));ret
 function setZt(i,v){(S.zt??={})[S.plan[i].id]=v;save()}
 function setNote(i,v){(S.notes??={})[S.plan[i].id]=v;save()}
 const chg=(a,b)=>String(a)==String(b)?`${b}`:`<s>${a}</s> <b style="color:#d7263d">${b}</b>`;
-function planRow(e,l,N,Z){const nt=N?.[e.id],zt=Z?.[e.id],zh=e.hz?`<br><small class="mut">Zeit: ${zt!=null&&zt!=(e.zt||'')?`${e.zt?`<s>${esc(e.zt)}</s> `:''}<b style="color:#d7263d">${esc(zt)}</b>`:esc(e.zt||'–')}</small>`:'',ex=(e.note?`<br><small class="mut">Bemerkung: ${esc(e.note)}</small>`:'')+(e.x||[]).map(([t,v])=>`<br><small class="mut">${esc(t)}: ${esc(v)}</small>`).join('');
+function planRow(e,l,N,Z){const nt=N?.[k3(e.id)],zt=Z?.[k3(e.id)],zh=e.hz?`<br><small class="mut">Zeit: ${zt!=null&&zt!=(e.zt||'')?`${e.zt?`<s>${esc(e.zt)}</s> `:''}<b style="color:#d7263d">${esc(zt)}</b>`:esc(e.zt||'–')}</small>`:'',ex=(e.note?`<br><small class="mut">Bemerkung: ${esc(e.note)}</small>`:'')+(e.x||[]).map(([t,v])=>`<br><small class="mut">${esc(t)}: ${esc(v)}</small>`).join('');
 const val=l?`${chg(e.sets,l.sets)}×${chg(e.reps,l.reps)}, ${chg(e.kg||'?',l.kg||'?')} kg${l.rpe?', RPE '+l.rpe:''}`:`${e.sets}×${e.reps}, ${e.kg||'?'} kg`;
 const nh=nt&&nt!=(e.nz||'')?`<br>${e.nz?`<s>${esc(e.nz)}</s> `:''}<b style="color:#d7263d">Notiz: ${esc(nt)}</b>`:'';
 return `<tr><td>${esc(e.day)}<td>${esc(e.name)}${ex}${zh}${nh}<td>${val}<td>${l?'✓':''}`}

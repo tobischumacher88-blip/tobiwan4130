@@ -22,6 +22,48 @@ function doPost(e) {
       const rows = sh.getRange(sh.getLastRow() - n + 1, 1, n, 3).getDisplayValues();
       return text(JSON.stringify(rows.map(r => ({t: r[0], id: r[1], data: JSON.parse(r[2])}))));
     }
+    if (d.a === 'addrow') {
+      const clean = x => String(x == null ? '' : x).replace(/^[=+@-]/, "'$&").slice(0, 200);
+      const norm = x => String(x).replace(/\s+/g, ' ').trim();
+      const m = String(d.sheet).match(/\/d\/([\w-]{20,})/);
+      if (!m) return text('Sheet-Link ungültig');
+      const gm = String(d.sheet).match(/gid=(\d+)/);
+      const ss2 = SpreadsheetApp.openById(m[1]);
+      const tab = gm ? ss2.getSheets().find(s => s.getSheetId() == gm[1]) : ss2.getSheets()[0];
+      if (!tab) return text('Blatt nicht gefunden');
+      const v = tab.getDataRange().getDisplayValues();
+      let col = null, w = 1, day = 'Tag 1', last = -1, colAt = null;
+      for (let i = 0; i < v.length; i++) {
+        const r = v[i];
+        const f = re => r.findIndex(c => re.test(c.trim()));
+        if (f(/^übung/i) >= 0) {
+          col = {ex: f(/^übung/i), day: f(/tag|einheit/i), s: f(/sätze|^satz/i), r: f(/^wdh|^wieder/i), kg: f(/gewicht|^kg/i), note: f(/bemerk/i), nz: f(/^notiz/i)};
+          continue;
+        }
+        if (!col) continue;
+        const g = k => col[k] >= 0 ? String(r[col[k]] || '').trim() : '';
+        const wm = r.join(' ').match(/Woche\s*(\d+)/i);
+        if (wm && !g('s')) { w = +wm[1]; day = 'Tag 1'; }
+        if (g('day')) day = norm(g('day'));
+        if (g('ex') && g('s') && w == d.week && day == norm(d.day)) { last = i; colAt = col; }
+      }
+      if (last < 0) return text('Tag im Sheet nicht gefunden');
+      const width = Math.max(tab.getLastColumn(), ...Object.values(colAt).map(x => x + 1));
+      const row = new Array(width).fill('');
+      row[colAt.ex] = clean(d.name);
+      if (colAt.r >= 0) {
+        row[colAt.s] = clean(d.sets);
+        row[colAt.r] = clean(d.reps);
+      } else {
+        row[colAt.s] = clean(d.sets + ' × ' + d.reps);
+      }
+      if (colAt.kg >= 0 && d.kg) row[colAt.kg] = clean(d.kg + ' kg');
+      if (colAt.note >= 0) row[colAt.note] = 'Zusatzübung (App)';
+      if (colAt.nz >= 0 && d.note) row[colAt.nz] = clean(d.note);
+      tab.insertRowAfter(last + 1);
+      tab.getRange(last + 2, 1, 1, width).setValues([row]);
+      return text('OK');
+    }
     const sh = ss.getSheetByName('Daten') || ss.insertSheet('Daten');
     if (d.a === 'get') {
       const v = sh.getDataRange().getDisplayValues().map(r => r[0]).join('');
