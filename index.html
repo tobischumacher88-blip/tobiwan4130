@@ -220,7 +220,7 @@ for(const x of tries){try{const r=await fetch(x),t=await r.text();if(!r.ok||t.tr
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();try{const np=await fetchPlan(CL.u);commit();S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='9';
+const APPV='10';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 draw=()=>{if(!TABS().includes(tab))tab=TABS()[0];$('app').innerHTML=(tab.startsWith('c:')?CV(tab.slice(2)):V[tab]())+`<p class="mut" style="text-align:center;font-size:12px">App Gym · Version ${APPV}</p>`;$('nav').innerHTML=TABS().map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';draw();scrollTo(0,0)">${LBL(t)}</button>`).join('')};
 V.Admin=()=>`<h1>Clients</h1>`+box('Neuen Client anlegen',`<p><input id="cn" placeholder="Name"></p><p><input id="cu" type="url" placeholder="Google-Sheet-Link"></p><button onclick="addClient()">Anlegen</button>`)+box('Meine Clients ('+S.clients.length+')',S.clients.length?`<table>${S.clients.map(c=>`<tr><td><b>${esc(c.n)}</b><br><small class="mut">${c.plan?c.plan.length+' Übungen':'kein Plan'}${c.res?' · Ergebnisse vom '+esc(c.res.at):''}</small><td><button onclick="tab='c:${c.id}';draw()">Öffnen</button>`).join('')}</table>`:'<p class="mut">Noch keine Clients.</p>')+`<details class="box"><summary>Ich bin ein Client</summary><p class="mut">Link vom Trainer einfügen:</p><p><input id="cl" type="url"></p><button onclick="useLink()">Öffnen</button></details>`;
@@ -432,6 +432,14 @@ showBg=()=>{const d=CL?(CFG().bgv?lsg('gym_abg_'+CL.i):null):rdBg();if(d=='none'
 setBg=inp=>{const img=new Image;img.onload=()=>{const s=Math.min(1,2560/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{localStorage.setItem(BGK,c.toDataURL('image/jpeg',.82))}catch(e){alert('Bild zu groß, bitte ein kleineres wählen')}showBg()};img.src=URL.createObjectURL(inp.files[0])};
 function resetBg(v){try{v?localStorage.setItem(BGK,v):localStorage.removeItem(BGK)}catch(e){}showBg()}
 showBg();
+// Neue Version selbst laden, aber nie mitten in einer Eingabe
+let newV=0;
+const inUse=()=>{const a=document.activeElement;return !!(a&&a.matches?.('input:not([type=checkbox]),textarea,select'))||!!document.getElementById('tm')||!!document.getElementById('party')||['xn','cn','cu'].some(i=>document.getElementById(i)?.value)};
+function applyUpdate(){if(!newV||inUse())return;const k='gym_up_'+newV;try{if(Date.now()-(+sessionStorage.getItem(k)||0)<600000)return;sessionStorage.setItem(k,Date.now())}catch(e){return}lsv();location.replace(location.pathname+'?v='+newV+location.hash)}
+async function checkUpdate(){if(newV)return applyUpdate();try{const u=location.pathname+'?u='+Date.now(),o={cache:'no-store'},r=await fetch(u,{...o,method:'HEAD'});if(!r.ok)return;const tag=r.headers.get('etag')||'',key=APPV+'|'+tag;if(tag&&lsg('gym_etag')==key)return;const m=(await(await fetch(u,o)).text()).match(/const APPV='(\d+)'/);if(m&&+m[1]>+APPV){newV=+m[1];applyUpdate()}else if(m&&tag)try{localStorage.setItem('gym_etag',key)}catch(e){}}catch(e){}}
+if(location.protocol=='https:'||location.hostname=='localhost'){setTimeout(checkUpdate,3000);const uiv=setInterval(()=>{if(document.visibilityState=='visible')newV?applyUpdate():0},5000),uic=setInterval(()=>{if(document.visibilityState=='visible')checkUpdate()},300000);uiv?.unref?.();uic?.unref?.();document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')checkUpdate()})}
+// App-Link im selben Tab eingefuegt: Seite neu laden
+addEventListener('hashchange',()=>{if(/[#&](c=|admin)/.test(location.hash))location.reload()});
 if(CL){draw();refresh().then(cPull)}else{draw();pull()}
 </script>
 </body></html>
