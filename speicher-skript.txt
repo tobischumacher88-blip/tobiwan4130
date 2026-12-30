@@ -1,0 +1,156 @@
+const SPEICHER = '1zk1VQcGIBGBePv49XcEfMRSCIxiRfcIGL5KjgtQi0cE'; // Sheet "Gymapp-Speicher"
+const VERSION = 8;
+
+// Test im Browser: Adresse (/exec) einfach öffnen
+function doGet() {
+  let t;
+  try {
+    t = 'App Gym Speicher läuft. Version ' + VERSION + '. Sheet: ' + SpreadsheetApp.openById(SPEICHER).getName();
+  } catch (e) {
+    t = 'Skript läuft, aber das Sheet ist nicht erreichbar: ' + e.message;
+  }
+  return ContentService.createTextOutput(t);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const d = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.openById(SPEICHER);
+    const text = t => ContentService.createTextOutput(t);
+    if (d.a === 'ping') return text('OK ' + VERSION);
+    if (d.a === 'send') {
+      const sh = ss.getSheetByName('Eingang') || ss.insertSheet('Eingang');
+      const s = JSON.stringify(d.data);
+      if (s.length > 45000) return text('Zu groß');
+      const r = sh.getRange(sh.getLastRow() + 1, 1, 1, 3);
+      r.setNumberFormat('@');
+      r.setValues([[new Date().toISOString(), String(d.id), s]]);
+      return text('OK');
+    }
+    if (d.a === 'inbox') {
+      const sh = ss.getSheetByName('Eingang');
+      if (!sh) return text('[]');
+      const n = Math.min(sh.getLastRow(), 200);
+      if (!n) return text('[]');
+      const rows = sh.getRange(sh.getLastRow() - n + 1, 1, n, 3).getDisplayValues();
+      return text(JSON.stringify(rows.map(r => ({t: r[0], id: r[1], data: JSON.parse(r[2])}))));
+    }
+    if (d.a === 'addrow' || d.a === 'updrow' || d.a === 'delrow') return text(zusatz(d));
+    if (d.a === 'cfg') {
+      const dsh = ss.getSheetByName('Daten');
+      if (!dsh) return text('{}');
+      let j;
+      try { j = JSON.parse(dsh.getDataRange().getDisplayValues().map(r => r[0]).join('') || '{}'); } catch (e) { return text('{}'); }
+      const c = ((j.data || {}).clients || []).find(x => x.id === String(d.id));
+      return text(c ? JSON.stringify({id: c.id, n: c.n, u: c.u, cfg: c.cfg || null}) : '{}');
+    }
+    if (['cput', 'cget', 'putbg', 'getbg'].includes(d.a)) {
+      const name = d.a.endsWith('bg') ? 'Bilder' : 'Clientdaten';
+      const tb = ss.getSheetByName(name) || ss.insertSheet(name);
+      const ids = tb.getLastRow() ? tb.getRange(1, 1, tb.getLastRow(), 1).getDisplayValues().map(r => r[0]) : [];
+      let row = ids.indexOf(String(d.id)) + 1;
+      if (d.a === 'cget' || d.a === 'getbg') {
+        if (!row) return text('{}');
+        return text(tb.getRange(row, 1, 1, tb.getMaxColumns()).getDisplayValues()[0].slice(1).join('') || '{}');
+      }
+      const parts = JSON.stringify(d.data).match(/[\s\S]{1,40000}/g) || [];
+      if (!row) row = tb.getLastRow() + 1;
+      if (tb.getMaxColumns() < parts.length + 1) tb.insertColumnsAfter(tb.getMaxColumns(), parts.length + 1 - tb.getMaxColumns());
+      tb.getRange(row, 1, 1, tb.getMaxColumns()).clearContent();
+      const r = tb.getRange(row, 1, 1, parts.length + 1);
+      r.setNumberFormat('@');
+      r.setValues([[String(d.id), ...parts]]);
+      return text('OK');
+    }
+    const sh = ss.getSheetByName('Daten') || ss.insertSheet('Daten');
+    if (d.a === 'get') {
+      const v = sh.getDataRange().getDisplayValues().map(r => r[0]).join('');
+      return text(v || '{}');
+    }
+    if (d.a === 'put') {
+      const parts = JSON.stringify(d.data).match(/[\s\S]{1,40000}/g) || [];
+      sh.clear();
+      const r = sh.getRange(1, 1, parts.length, 1);
+      r.setNumberFormat('@');
+      r.setValues(parts.map(p => [p]));
+      return text('OK');
+    }
+    return text('?');
+  } catch (err) {
+    return ContentService.createTextOutput('Fehler: ' + err.message);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Zusatzübungen aus der App unter dem richtigen Tag eintragen oder ändern
+function zusatz(d) {
+  const clean = x => String(x == null ? '' : x).replace(/^[=+@-]/, "'$&").slice(0, 200);
+  const norm = x => String(x).replace(/\s+/g, ' ').trim();
+  const m = String(d.sheet).match(/\/d\/([\w-]{20,})/);
+  if (!m) return 'Sheet-Link ungültig';
+  const gm = String(d.sheet).match(/gid=(\d+)/);
+  const datei = SpreadsheetApp.openById(m[1]);
+  const tab = gm ? datei.getSheets().find(s => s.getSheetId() == gm[1]) : datei.getSheets()[0];
+  if (!tab) return 'Blatt nicht gefunden';
+  const v = tab.getDataRange().getDisplayValues();
+  let col = null, w = 1, day = 'Tag 1', last = -1, at = null;
+  const gleich = [];
+  for (let i = 0; i < v.length; i++) {
+    const r = v[i];
+    const f = re => r.findIndex(c => re.test(c.trim()));
+    if (f(/^übung/i) >= 0) {
+      col = {ex: f(/^übung/i), day: f(/tag|einheit/i), s: f(/sätze|^satz/i), r: f(/^wdh|^wieder/i), kg: f(/gewicht|^kg/i), note: f(/bemerk/i), nz: f(/^notiz/i), zt: f(/^zeit|^dauer/i)};
+      continue;
+    }
+    const g = k => col && col[k] >= 0 ? String(r[col[k]] || '').trim() : '';
+    const wm = r.join(' ').match(/Woche\s*(\d+)/i);
+    if (wm && !g('s')) { w = +wm[1]; day = 'Tag 1'; }
+    if (!col) continue;
+    if (g('day')) day = norm(g('day'));
+    if (g('ex') && g('s') && w == d.week && day == norm(d.day)) {
+      last = i;
+      at = col;
+      if (g('ex') === String(d.name).trim()) gleich.push(i);
+    }
+  }
+  if (last < 0) return d.a === 'delrow' ? 'OK' : 'Tag im Sheet nicht gefunden';
+  const nth = Number(d.nth) || 0;
+  let zeile = gleich[nth];
+  if (d.a === 'addrow' && d.nth != null && zeile !== undefined) return 'OK';
+  if (d.a === 'updrow' || d.a === 'delrow') {
+    if (zeile === undefined) return d.a === 'delrow' ? 'OK' : 'Zusatzübung im Sheet nicht gefunden';
+    if (at.note < 0 || !/Zusatzübung \(App\)/.test(v[zeile][at.note])) return 'Nur Zusatzübungen werden im Sheet geändert';
+    if (d.a === 'delrow') {
+      tab.deleteRow(zeile + 1);
+      return 'OK';
+    }
+  }
+  // Ohne Spalte "Zeit" steht die Zeit unter Wdh. Gibt es beides, kommt sie in die Bemerkung.
+  const zeit = String(d.time || '').trim();
+  const menge = d.reps ? d.reps : (at.zt < 0 ? zeit : '');
+  const werte = [];
+  const setze = (c, x) => { if (c >= 0) werte.push([c, clean(x)]); };
+  if (d.a === 'addrow') setze(at.ex, d.name);
+  if (at.r >= 0) {
+    setze(at.s, d.sets);
+    setze(at.r, menge);
+  } else {
+    setze(at.s, menge ? d.sets + ' × ' + menge : d.sets);
+  }
+  setze(at.zt, zeit);
+  setze(at.kg, d.kg ? d.kg + ' kg' : '');
+  setze(at.nz, d.note);
+  let bem = 'Zusatzübung (App)';
+  if (at.zt < 0 && zeit && d.reps) bem += ' · Zeit: ' + zeit;
+  if (at.nz < 0 && d.note) bem += ' · ' + d.note;
+  setze(at.note, bem);
+  if (d.a === 'addrow') {
+    tab.insertRowAfter(last + 1);
+    zeile = last + 1;
+  }
+  werte.forEach(([c, x]) => tab.getRange(zeile + 1, c + 1).setValue(x));
+  return 'OK';
+}
