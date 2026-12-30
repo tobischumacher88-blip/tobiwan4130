@@ -64,6 +64,14 @@ function doPost(e) {
       tab.getRange(last + 2, 1, 1, width).setValues([row]);
       return text('OK');
     }
+    if (d.a === 'cfg') {
+      const dsh = ss.getSheetByName('Daten');
+      if (!dsh) return text('{}');
+      let j;
+      try { j = JSON.parse(dsh.getDataRange().getDisplayValues().map(r => r[0]).join('') || '{}'); } catch (e) { return text('{}'); }
+      const c = ((j.data || {}).clients || []).find(x => x.id === String(d.id));
+      return text(c ? JSON.stringify({id: c.id, n: c.n, u: c.u, cfg: c.cfg || null}) : '{}');
+    }
     const sh = ss.getSheetByName('Daten') || ss.insertSheet('Daten');
     if (d.a === 'get') {
       const v = sh.getDataRange().getDisplayValues().map(r => r[0]).join('');
