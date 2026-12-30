@@ -1,10 +1,25 @@
+const SPEICHER = '1zk1VQcGIBGBePv49XcEfMRSCIxiRfcIGL5KjgtQi0cE'; // Sheet "Gymapp-Speicher"
+const VERSION = 6;
+
+// Test im Browser: Adresse (/exec) einfach öffnen
+function doGet() {
+  let t;
+  try {
+    t = 'App Gym Speicher läuft. Version ' + VERSION + '. Sheet: ' + SpreadsheetApp.openById(SPEICHER).getName();
+  } catch (e) {
+    t = 'Skript läuft, aber das Sheet ist nicht erreichbar: ' + e.message;
+  }
+  return ContentService.createTextOutput(t);
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const d = JSON.parse(e.postData.contents);
-    const ss = SpreadsheetApp.getActive();
+    const ss = SpreadsheetApp.openById(SPEICHER);
     const text = t => ContentService.createTextOutput(t);
+    if (d.a === 'ping') return text('OK ' + VERSION);
     if (d.a === 'send') {
       const sh = ss.getSheetByName('Eingang') || ss.insertSheet('Eingang');
       const s = JSON.stringify(d.data);
@@ -104,6 +119,8 @@ function doPost(e) {
       return text('OK');
     }
     return text('?');
+  } catch (err) {
+    return ContentService.createTextOutput('Fehler: ' + err.message);
   } finally {
     lock.releaseLock();
   }
