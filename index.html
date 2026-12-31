@@ -121,8 +121,7 @@ const line=(t,g)=>g?box(t,chart(g.l,g.v,0,{u:'bpm'})):'',c=S.garmin?.curve,H=A.f
 return `<h1>Garmin</h1>`+box('Daten laden','<input type="file" accept=".json" onchange="file(this)"><p class="mut">garmin.json wählen.'+(S.garmin?' Stand: '+esc(S.garmin.updated):'')+'</p>')+
 box('Muskelgruppen, letzte 7 Tage',body(M,FIG()||undefined)+`<p class="mut">${Object.entries(M).map(([g,n])=>g+' '+n).join(' · ')||'Noch keine Sätze'}<br>Quelle: ${src}</p>`)+
 (c?box('Puls am '+esc(c.date),chart(c.t,c.v,0,{u:'bpm'})):'')+line('Ruhepuls',gm(/restingHeartRate$/i))+line('Maximalpuls je Tag',gm(/maxHeartRate$/i))+
-(H.length?box('Ø Puls je Training',chart(H.map(a=>a.date),H.map(a=>a.hr),0,{u:'bpm'})):'')+
-(A.length?box('Aktivitäten',`<table>${A.map(a=>`<tr><td>${esc(a.date)}<td>${esc(a.name)}<td>${a.min} min<td>${a.hr?a.hr+' / '+(a.max||'–'):''}<td>${a.kcal||''} kcal`).join('')}</table>`):'')},
+(H.length?box('Ø Puls je Training',chart(H.map(a=>a.date),H.map(a=>a.hr),0,{u:'bpm'})):'')},
 Rekorde(){const P=[...S.prs].sort((a,b)=>a.name.localeCompare(b.name)||b.date.localeCompare(a.date));
 return `<h1>Personal Records</h1><div class="box pr"><input id="pn" placeholder="Übung"> <label>kg <input id="pk" type="number" step="any"></label> <label>Wdh. <input id="pw" type="number" value="1"></label> <input id="pd" type="date" value="${today()}"> <button onclick="addPR()">Rekord speichern</button></div>`+
 box('Verlauf',`<table>${P.map(p=>`<tr><td>${esc(p.name)}<br><small class="mut">${esc(p.date)}</small><td>${p.kg} kg × ${p.reps}<td>1RM ${e1(p.kg,p.reps)||'–'}<td><button onclick="S.prs=S.prs.filter(x=>x.t!=${p.t});save();draw()">Löschen</button>`).join('')}</table>`)+`<button onclick="backup()">Sicherung herunterladen</button>`}};
@@ -308,7 +307,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();try{const np=await fetchPlan(CL.u);commit(1);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='19';
+const APPV='20';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
