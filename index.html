@@ -72,7 +72,7 @@ if(wm&&!g('s')){w=+wm[1];d='Tag 1'}
 if(!col)continue;if(g('day'))d=g('day').replace(/\s+/g,' ');
 const n=g('ex'),s=g('s');if(!n||!s)continue;
 const m=s.match(/(\d+)\s*[x×]\s*(\d+)/i),wt=m?s.split(/[x×]/i).slice(1).join('x'):g('r'),zt=timeOf(g('zt'),col.zt>=0?col.h[col.zt]:'',wt,g('note')),k=g('kg'),km=k.match(/(\d+(?:[.,]\d+)?)\s*kg/i)||k.match(/^(\d+(?:[.,]\d+)?)$/);
-out.push({row,sep:col.r>=0,raw:k,id:(()=>{const ck=[w,d,n].join('|');return ck+'|'+(cnt[ck]=(cnt[ck]??-1)+1)})(),week:w,day:d,name:n,sets:m?+m[1]:parseInt(s)||1,reps:TIMEX.test(wt)?0:m?+m[2]:parseInt(g('r'))||0,kg:km?num(km[1]):0,hint:k,note:g('note'),nz:g('nz'),zt,hz:col.zt>=0||!!zt,x:col.h.map((t,i)=>[t,(r[i]||'').trim()]).filter(([t,v],i)=>t&&v&&![col.ex,col.day,col.s,col.r,col.kg,col.note,col.nz,col.zt].includes(i))})}
+out.push({row,sep:col.r>=0,raw:k,id:(()=>{const ck=[w,d,n].join('|');return ck+'|'+(cnt[ck]=(cnt[ck]??-1)+1)})(),week:w,day:d,name:n,sets:m?+m[1]:parseInt(s)||1,reps:TIMEX.test(wt)?0:m?+m[2]:parseInt(g('r'))||0,kg:km?num(km[1]):0,hint:k,note:g('note'),nz:g('nz'),zt,hz:col.zt>=0||!!zt,fp:[s,g('r'),k,g('note')].join('|').replace(/\s+/g,' '),x:col.h.map((t,i)=>[t,(r[i]||'').trim()]).filter(([t,v],i)=>t&&v&&!/^(Erledigt|Ist-Werte) \(App\)$/.test(t)&&![col.ex,col.day,col.s,col.r,col.kg,col.note,col.nz,col.zt].includes(i))})}
 return out}
 
 async function load(){const u=$('url').value.trim(),id=u.match(/\/d\/([\w-]{20,})/),gid=(u.match(/gid=(\d+)/)||[])[1]||0;
@@ -320,7 +320,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();try{const np=await fetchPlan(CL.u);commit(1);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='24';
+const APPV='25';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
@@ -483,7 +483,7 @@ const set1=set;set=(i,k,v)=>{const e=S.plan[i];if(k=='done'){setAuf(e.id,!v);con
 const slim=()=>({clients:S.clients.map(c=>({...c,plan:undefined})),log:S.log,prs:S.prs,wish:S.wish,notes:S.notes,zt:S.zt,extras:S.extras,plan:S.plan,url:S.url});
 let pulling=false,st,smsg='';
 const lsv=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-function pushSync(){if(CL)return cPush();if(!S.sync||pulling)return;clearTimeout(st);st=setTimeout(async()=>{S.t=Date.now();lsv();try{const t=await post(S.sync,{a:'put',data:{t:S.t,data:slim()}});if(t!='OK')throw 0;smsg='Gespeichert '+new Date().toLocaleTimeString('de')}catch(e){smsg='Nicht synchronisiert, wird beim nächsten Speichern erneut versucht'}if(tab=='Admin')draw()},1500)}
+function pushSync(){if(CL){mkSoon();return cPush()}if(!S.sync||pulling)return;clearTimeout(st);st=setTimeout(async()=>{S.t=Date.now();lsv();try{const t=await post(S.sync,{a:'put',data:{t:S.t,data:slim()}});if(t!='OK')throw 0;smsg='Gespeichert '+new Date().toLocaleTimeString('de')}catch(e){smsg='Nicht synchronisiert, wird beim nächsten Speichern erneut versucht'}if(tab=='Admin')draw()},1500)}
 async function pull(){if(CL||!S.sync||zu)return;pulling=true;try{const t=await post(S.sync,{a:'get'});if(t.trim().startsWith('<'))throw 0;const r=JSON.parse(t);
 if(r.t&&r.t>(S.t||0)){const old={};S.clients.forEach(c=>old[c.id]=c.plan);Object.assign(S,r.data);S.t=r.t;S.clients.forEach(c=>c.plan=old[c.id]);lsv();smsg='Daten aus dem Cloud-Speicher geladen';pulling=false;draw();for(const c of S.clients)if(c.u)try{c.plan=await fetchPlan(c.u)}catch(e){}draw()}
 else if(!r.t||(S.t||0)>r.t){pulling=false;pushSync()}else smsg='Synchron'}catch(e){smsg='Verbindung wird geprüft …';diag().then(t=>{smsg=t;if(tab=='Admin')draw()})}pulling=false;if(tab=='Admin')draw();inbox()}
@@ -539,6 +539,24 @@ const u=CL?CL.u:S.url;if(u&&(CL?CL.s:S.sync)){(S.xq??=[]).push({a:'delrow',sheet
 // Abgleich mit dem Sheet: nie angekommene Uebungen nachreichen, im Sheet entfernte auch hier entfernen
 function reconcile(np){(S.xq||[]).filter(q=>q.a=='delrow').forEach(q=>{np=dropRow(np.map(e=>e),q)});const u=CL?CL.u:S.url,on=u&&(CL?CL.s:S.sync);
 S.extras=(S.extras||[]).filter(e=>{if(np.some(x=>x.id==e.id)){e.inS=true;return true}if(e.inS)return false;const nth=+e.id.split('|').at(-1)||0;if(on&&!(S.xq||[]).some(q=>q.a!='delrow'&&q.week==e.week&&q.day==e.day&&q.name==e.name&&q.nth==nth))(S.xq??=[]).push({a:'addrow',...rowX(e)});return true});return np}
+// Haken im Trainingsplan-Sheet (ab Speicher-Skript 10): S.mk merkt je Uebung, was dort zuletzt angekommen ist.
+// Gesendet wird nur der Unterschied zu S.log, deshalb kommt auch alles nach, was ohne Internet geaendert wurde.
+let mkT,mkBusy=false,mkPing=0;const mkNo={};
+function mkSoon(ms=3000){if(!CL?.s||!cReady)return;clearTimeout(mkT);mkT=setTimeout(flushMk,ms)}
+function istTxt(e,l){if(isExtra(e))return '';const p=[],z=x=>(+x||0).toLocaleString('de',{maximumFractionDigits:2}),k=l.kgs&&new Set(l.kgs).size>1?l.kgs:null,r=rTxt(l,'/'),zt=S.zt?.[e.id],nt=(S.notes?.[e.id]||'').trim(),pr=xv(e,/^rpe/i)||(e.hint||'').match(/RPE\s*([\d.,–-]+)/i)?.[1]||'';
+if(l.sets!=e.sets)p.push(l.sets+(l.sets==1?' Satz':' Sätze'));if(String(r||0)!=String(e.reps||0))p.push(r+' Wdh.');
+if(k)p.push(k.map(z).join('/')+' kg');else if((l.kg||0)!=(e.kg||0))p.push(l.kg?z(l.kg)+' kg':'ohne Gewicht');
+if(l.rpe&&z(l.rpe)!=pr.replace('.',','))p.push('RPE '+z(l.rpe));if(zt&&zt!=(e.zt||''))p.push('Zeit '+zt);if(nt&&nt!=(e.nz||''))p.push('Notiz: '+nt);return p.join(' · ')||'wie geplant'}
+function mkDiff(){const P=new Map(S.plan.map(e=>[e.id,e])),M=S.mk||{},o=[];for(const id of new Set([...Object.keys(S.log),...Object.keys(M)])){const l=S.log[id],e=P.get(id),m=M[id];if(l&&!e)continue;
+const v=l?'✓ '+l.date.split('-').reverse().join('.'):'',t=l?istTxt(e,l):'',k=v+'|'+t;if(l?m?.v==k:!m)continue;if(mkNo[id]==k)continue;
+const a=id.split('|'),i=+a.pop(),n=a.slice(2).join('|');o.push({id,k,w:+a[0],d:a[1],n,i,c:S.plan.filter(x=>x.week==a[0]&&x.day==a[1]&&x.name==n).length,f:[...new Set([l?null:m.f,e?.fp].filter(x=>x!=null))],z:e?isExtra(e):!!m?.z,v,t})}return o}
+async function flushMk(){if(mkBusy||!cReady||!CL?.s||!CL.u||zu)return;if(S.xq?.length){await flushX();if(S.xq?.length&&!mkDiff().some(q=>!q.z))return}
+const su=CL.u.match(/\/d\/([\w-]{20,})/)?.[1]||'';if(S.mkU!=su){S.mkU=su;S.mk={};lsv()}
+if(!mkDiff().length)return;mkBusy=true;let m='',err=[];try{if(srv<10){if(Date.now()-mkPing<6e5)return;const v=+(await post(CL.s,{a:'ping'})).match(/^OK (\d+)/)?.[1]||0;mkPing=Date.now();if(v<10)return;srv=v}
+for(let L;(L=mkDiff().filter(q=>!q.z||!S.xq?.length).slice(0,40)).length;){const t=(await post(CL.s,{a:'markrow',sheet:CL.u,rows:L})).trim();if(!t.startsWith('{')){if(t.startsWith('Fehler'))m='Sheet-'+t;else mkSoon(60000);break}
+const r=JSON.parse(t);S.mk??={};L.forEach(q=>{if(r.ok.includes(q.id)){if(q.v)S.mk[q.id]={v:q.k,f:q.f[0],z:q.z||undefined};else delete S.mk[q.id]}else{mkNo[q.id]=q.k;err.push(q.n+' ('+(r.nein[q.id]||'nicht gefunden')+')')}});lsv();m='Erledigt-Haken im Google Sheet eingetragen'}
+}catch(e){m='Erledigt-Haken noch nicht im Sheet, wird nachgereicht';mkSoon(30000)}finally{mkBusy=false}
+if(err.length)m='Nicht im Google Sheet eingetragen: '+uniq(err).join(', ');if(m){msg=m;if($('msg'))$('msg').textContent=m}}
 function setNote(i,v){(S.notes??={})[S.plan[i].id]=v;save();syncEx(i)}
 const chg=(a,b)=>String(a)==String(b)?`${b}`:`<s>${a}</s> <b style="color:#d7263d">${b}</b>`;
 function planRow(e,l,N,Z){const nt=N?.[e.id],zt=Z?.[e.id],zh=e.hz?`<br><small class="mut">Zeit: ${zt!=null&&zt!=(e.zt||'')?`${e.zt?`<s>${esc(e.zt)}</s> `:''}<b style="color:#d7263d">${esc(zt)}</b>`:esc(e.zt||'–')}</small>`:'',ex=(e.note?`<br><small class="mut">Bemerkung: ${esc(e.note)}</small>`:'')+(e.x||[]).map(([t,v])=>`<br><small class="mut">${esc(t)}: ${esc(v)}</small>`).join('');
@@ -629,7 +647,7 @@ function cPush(){if(!CL.s||!cReady||!dirty())return;status('Speichert …');clea
 async function cSend(){if(busyC){again=true;return}busyC=true;try{const r=JSON.parse(await post(CL.s,{a:'cget',id:CL.i}));if(r.data&&r.t!=S.t){mergeC(r.data);S.base=pickB(r.data);S.t=r.t;lsv()}
 const t=Date.now(),snap=js(pickB(S));if(await post(CL.s,{a:'cput',id:CL.i,data:{t,data:pickC(S)}})!='OK')throw 0;S.t=t;S.base=JSON.parse(snap);lsv();status('Gespeichert '+new Date(t).toLocaleTimeString('de'))}catch(e){status('Auf dem Gerät gespeichert, online folgt');retry(cSend)}busyC=false;if(again||dirty()&&csmsg.startsWith('Gesp')){again=false;cPush()}}
 async function cPull(){if(!CL||!CL.s||busyC)return;busyC=true;let ok=false;try{const r=JSON.parse(await post(CL.s,{a:'cget',id:CL.i}));commit(1);if(r.data&&r.t!=S.t){mergeC(r.data);S.base=pickB(r.data);S.t=r.t}
-cReady=ok=true;S.plan=mergeEx(S.plan);lsv();status('Mit Cloud abgeglichen')}catch(e){status('Cloud nicht erreichbar, Eingaben bleiben auf dem Gerät');retry(cPull)}busyC=false;if(ok){reconcileLate();draw();cPush();flushX()}}
+cReady=ok=true;S.plan=mergeEx(S.plan);lsv();status('Mit Cloud abgeglichen')}catch(e){status('Cloud nicht erreichbar, Eingaben bleiben auf dem Gerät');retry(cPull)}busyC=false;if(ok){reconcileLate();draw();cPush();flushX();mkSoon()}}
 function reconcileLate(){const on=CL.s&&CL.u;(S.extras||[]).forEach(e=>{const nth=+e.id.split('|').at(-1)||0;if(on&&!e.inS&&!(S.xq||[]).some(q=>q.a!='delrow'&&q.week==e.week&&q.day==e.day&&q.name==e.name&&q.nth==nth))(S.xq??=[]).push({a:'addrow',...rowX(e)})})}
 if(CL){addEventListener('online',cPull);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')cPull();else{commit();if(CL.s&&cReady&&dirty()){clearTimeout(ct);cSend()}}});addEventListener('pagehide',()=>commit())}
 // Hintergrund: nur der Admin
@@ -821,7 +839,7 @@ async function vergessen(){melde('Moment …');try{const t=(await post(S.sync,{a
 function abmelden(){merkeK('');try{localStorage.setItem(KK+'_zu','1')}catch(e){}location.reload()}
 async function adminNeu(){const pw=pwNorm($('apw').value);try{const fest=!!lsg(KK),t=(await post(S.sync,{a:'setadmin',alt:$('aalt').value,pw:pw||undefined,mail:$('amail').value})).trim();if(t.startsWith('Fehler'))return alert(t.slice(8));merkeK(JSON.parse(t).k,fest);amail=$('amail').value.trim();neuZeichnen();alert(pw?'Neues Passwort und Mail-Adresse gespeichert. Andere Geräte müssen sich neu anmelden.':'Mail-Adresse gespeichert.')}catch(e){alert(KEINNETZ)}}
 const ALTSKRIPT='<p class="mut">Noch nicht aktiv: Dafür muss zuerst Version 9 des Speicher-Skripts bereitgestellt werden.</p>';
-const adm1=V.Admin;V.Admin=()=>adm1()+(!S.sync?'':box('Admin-Zugang',srv<9?ALTSKRIPT:`<p class="mut">Zum Ändern das bisherige Passwort eingeben. Bleibt das neue Passwort leer, ändert sich nur die Mail-Adresse.</p>${pwFeld('aalt','Bisheriges Passwort','current-password')}${pwFeld('apw','Neues Passwort (mindestens 8 Zeichen)','new-password')}${zeigen("['aalt','apw']")}<p><label>Mail-Adresse für „Passwort vergessen“<br><input id="amail" type="email" value="${esc(amail)}" style="width:100%;margin-top:6px"></label></p><button onclick="adminNeu()">Speichern</button> <button onclick="abmelden()">Abmelden</button>`));
+const adm1=V.Admin;V.Admin=()=>adm1()+(!S.sync?'':box('Admin-Zugang',srv<9?ALTSKRIPT:`<p class="mut">Zum Ändern das bisherige Passwort eingeben. Bleibt das neue Passwort leer, ändert sich nur die Mail-Adresse.</p>${srv<10?'<p class="mut">Es läuft Speicher-Skript Version 9. Damit erledigte Übungen im Trainingsplan-Sheet erscheinen, bitte Version 10 bereitstellen.</p>':''}${pwFeld('aalt','Bisheriges Passwort','current-password')}${pwFeld('apw','Neues Passwort (mindestens 8 Zeichen)','new-password')}${zeigen("['aalt','apw']")}<p><label>Mail-Adresse für „Passwort vergessen“<br><input id="amail" type="email" value="${esc(amail)}" style="width:100%;margin-top:6px"></label></p><button onclick="adminNeu()">Speichern</button> <button onclick="abmelden()">Abmelden</button>`));
 function setPw(id){const v=pwOk($('cpw').value);if(v===null)return;const c=cl(id),neu=v!=(c.pw||'');c.pw=v||undefined;save();neuZeichnen();if(neu)alert(v?'Passwort gespeichert. '+c.n+' gibt es auf jedem Gerät einmal ein.':'Passwort entfernt. '+c.n+' braucht keins mehr.')}
 function pwBox(c){return box('Passwort für '+esc(c.n),`<p><input id="cpw" value="${esc(c.pw||'')}" placeholder="Noch kein Passwort" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%"></p><button onclick="setPw('${c.id}')">Passwort speichern</button><p class="mut">${esc(c.n)} gibt es nur beim ersten Öffnen ein. Nach einer Änderung fragt die App einmal neu. Zum Entfernen das Feld leeren und speichern.</p>${srv<9?ALTSKRIPT:''}`)}
 addEventListener('online',()=>{if(zu)tor()});
