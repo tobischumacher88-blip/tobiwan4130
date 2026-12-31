@@ -116,7 +116,7 @@ return `<h1>Trainingsplan</h1><details class="box" ${S.plan.length?'':'open'}><s
 (S.plan.length?`<select onchange="week=+this.value;draw()">${weeks.map(w=>`<option value="${w}" ${w==week?'selected':''}>Woche ${w}</option>`).join('')}</select>
 <div class="bar">${D.map((d,i)=>`<button class="${dayCls(d)}" style="--h:${6+dv[i]/mx*54}px" onclick="day=uniq(S.plan.filter(e=>e.week==week).map(e=>e.day))[${i}];draw()"><span>${dayLbl(d)}</span></button>`).join('')}</div><h2>${esc(day)}</h2>`+
 S.plan.map((e,i)=>{if(e.week!=week||e.day!=day)return'';e=eff(e);const c=cur(e),inp=(p,k,v,l)=>`<label>${l} <input id="${p+i}" type="number" step="any" value="${v||''}" onchange="set(${i},'${k}',this.value)"></label> `;
-return `<div class="box ex"><input type="checkbox" aria-label="erledigt" ${S.log[e.id]?'checked':''} onchange="set(${i},'done',this.checked)"><div><b>${esc(e.name)}</b><br><small>Plan: ${e.sets} × ${esc(amt(e))} ${esc(e.hint)}</small>${e.note?`<br><small>Bemerkung: ${esc(e.note)}</small>`:''}${(e.x||[]).filter(([t])=>!/paus/i.test(t)).map(([t,v])=>`<br><small>${esc(t)}: ${esc(v)}</small>`).join('')}${isCardio(e)?'':pauseBtn(e)}<br>${inp('s','sets',c.sets,'Sätze')}${!e.reps&&e.zt?`<input type="hidden" id="r${i}" value="0">`:inp('r','reps',c.reps,'Wdh.')}${isCardio(e)?`<input type="hidden" id="k${i}" value="">`:kgInputs(e,i,c)}${inp('p','rpe',c.rpe,'RPE')}${e.hz||isExtra(e)?`<label>Zeit <input type="text" class="zt" placeholder="${CARDIO.test(e.name)?'30 min':'45 s'}" value="${esc(S.zt?.[e.id]??e.zt??'')}" onchange="setZt(${i},this.value)"></label>`:''}<br><input type="text" class="nt" placeholder="Notiz" value="${esc(S.notes?.[e.id]??e.nz??'')}" onchange="setNote(${i},this.value)">${isExtra(e)?`<br><button class="del" onclick="delEx(${i})">🗑 Übung löschen</button>`:''}</div></div>`}).join(''):'')},
+return `<div class="box ex" data-k="${esc(e.id)}"><input type="checkbox" aria-label="erledigt" ${S.log[e.id]?'checked':''} onchange="set(${i},'done',this.checked)"><div><b>${esc(e.name)}</b><br><small>Plan: ${e.sets} × ${esc(amt(e))} ${esc(e.hint)}</small>${e.note?`<br><small>Bemerkung: ${esc(e.note)}</small>`:''}${(e.x||[]).filter(([t])=>!/paus/i.test(t)).map(([t,v])=>`<br><small>${esc(t)}: ${esc(v)}</small>`).join('')}${isCardio(e)?'':pauseBtn(e)}<br>${inp('s','sets',c.sets,'Sätze')}${!e.reps&&e.zt?`<input type="hidden" id="r${i}" value="0">`:inp('r','reps',c.reps,'Wdh.')}${isCardio(e)?`<input type="hidden" id="k${i}" value="">`:kgInputs(e,i,c)}${inp('p','rpe',c.rpe,'RPE')}${e.hz||isExtra(e)?`<label>Zeit <input type="text" class="zt" placeholder="${CARDIO.test(e.name)?'30 min':'45 s'}" value="${esc(S.zt?.[e.id]??e.zt??'')}" onchange="setZt(${i},this.value)"></label>`:''}<br><input type="text" class="nt" placeholder="Notiz" value="${esc(S.notes?.[e.id]??e.nz??'')}" onchange="setNote(${i},this.value)">${isExtra(e)?`<br><button class="del" onclick="delEx(${i})">🗑 Übung löschen</button>`:''}</div></div>`}).join(''):'')},
 Statistik(){const ws=uniq(S.plan.map(e=>e.week));return '<h1>Statistik</h1>'+(ws.length>1?`<select onchange="week=+this.value;draw()">${ws.map(x=>`<option value="${x}" ${x==week?'selected':''}>Woche ${x}</option>`).join('')}</select>`:'')+statBoxes(S.plan,Object.values(S.log),FIG(),week)},
 Kraft(){const H=history(),N=Object.keys(H).sort();if(!N.includes(sel))sel=N[0]||'';const d=Object.keys(H[sel]||{}).sort(),v=d.map(x=>H[sel][x]);
 return `<h1>Kraftentwicklung</h1>`+liftBox(S.plan,Object.values(S.log),S.prs,gainOf(CL&&CFG()),barOf(CL&&CFG()))+box('Verlauf je Übung: geschätztes 1RM (kg)',`<select onchange="sel=Object.keys(history()).sort()[this.selectedIndex];draw()">${N.map(n=>`<option ${n==sel?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(d,v,0,{u:'kg',t:sel+' · geschätztes 1RM'})}<p>${v.length>1?'Veränderung seit Beginn: '+((v.at(-1)/v[0]-1)*100).toFixed(1)+' %':'Ab zwei Trainingstagen siehst du die Tendenz.'}</p>`)},
@@ -177,7 +177,7 @@ V.Health=()=>{const D=S.garmin?.days||{},d=Object.keys(D).sort(),keys=uniq(d.fla
 if(!keys.length)return '<h1>Enduro 3 Health</h1>'+box('Keine Daten','<p>Lade zuerst unter Garmin die Datei garmin.json.</p>');
 return '<h1>Enduro 3 Health</h1>'+uniq(keys.map(k=>k.split('.')[0])).map(p=>{const K=keys.filter(k=>k.startsWith(p+'.'));return `<details class="box"><summary>${esc(NAMES[p]||p)} (${K.length})</summary>`+K.map(k=>{const l=d.filter(x=>k in D[x]),v=l.map(x=>D[x][k]),w=v.slice(-7);
 return `<h2 style="margin-top:18px">${esc(k.slice(p.length+1).replace(/([a-z])([A-Z])/g,'$1 $2'))}</h2><div>Zuletzt <b>${v.at(-1)}</b> · Ø 7 Werte ${Math.round(sum(w)/w.length*10)/10}</div>`+chart(l,v)}).join('')+'</details>'}).join('')};
-function addPR(){const name=$('pn').value.trim(),kg=num($('pk').value);if(!name||!kg)return alert('Übung und kg eintragen');S.prs.push({t:Date.now(),name,kg,reps:num($('pw').value)||1,date:$('pd').value||today()});save();draw()}
+function addPR(){const name=$('pn').value.trim(),kg=num($('pk').value);if(!name||!kg)return alert('Übung und kg eintragen');S.prs.push({t:Date.now(),name,kg,reps:num($('pw').value)||1,date:$('pd').value||today()});save();frisch()}
 async function file(i){try{const j=JSON.parse(await i.files[0].text());if(j.days)S.garmin=j;else if(j.log)S=j;else throw 0;save();draw()}catch(e){alert('Diese Datei passt nicht.')}}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,(k,v)=>k=='pw'?undefined:v)],{type:'application/json'}));a.download='gym-sicherung-'+today()+'.json';a.click()}
 function draw(){$('app').innerHTML=V[tab]();$('nav').innerHTML=Object.keys(V).map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';draw();scrollTo(0,0)">${t}</button>`).join('')}
@@ -202,6 +202,7 @@ nav{overflow-x:auto}nav button{min-width:76px;white-space:nowrap;padding-left:8p
 textarea{width:100%;min-height:90px;font:12px var(--mono);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
 .hero{display:flex;gap:16px;align-items:center}.ring{flex:none;width:96px;height:96px;border-radius:50%;display:grid;place-content:center;font-size:20px;background:radial-gradient(var(--card) 60%,transparent 62%),conic-gradient(var(--acc) var(--p),var(--line) 0)}
 .ics{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:8px 0}.box .ics button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border:2px solid var(--line);border-radius:14px;color:var(--ink);font-size:10px;letter-spacing:0;text-transform:none}.box .ics .on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.ics img{width:52px;height:52px;border-radius:12px}
+.ex label,details label{display:inline-block;white-space:nowrap}
 #party{position:fixed;inset:0;z-index:20;background:#000d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-size:24px}#party svg,#party img{width:min(100%,320px);max-height:50vh;object-fit:contain}
 </style>
 <style>
@@ -243,17 +244,55 @@ async function fetchPlan(u){const id=u.match(/\/d\/([\w-]{20,})/),gid=(u.match(/
 const tries=id&&!u.includes('/d/e/')?[`https://docs.google.com/spreadsheets/d/${id[1]}/export?format=csv&gid=${gid}`,`https://docs.google.com/spreadsheets/d/${id[1]}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}`]:[u];
 for(const x of tries){try{const r=await fetch(x),t=await r.text();if(!r.ok||t.trim().startsWith('<'))continue;const p=parse(csv(t));if(p.length)return p}catch(e){}}
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
-async function refresh(){await pullCfg();await getBg();showBg();try{const np=await fetchPlan(CL.u);commit();S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
+async function refresh(){await pullCfg();await getBg();showBg();try{const np=await fetchPlan(CL.u);commit(1);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='13';
+const APPV='14';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
-draw=()=>{if(!TABS().includes(tab))tab=TABS()[0];$('app').innerHTML=(tab.startsWith('c:')?CV(tab.slice(2)):V[tab]())+`<p class="mut" style="text-align:center;font-size:12px">App Gym · Version ${APPV}</p>`;$('nav').innerHTML=TABS().map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';draw();scrollTo(0,0)">${LBL(t)}</button>`).join('')};
+// Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
+let ansicht='';
+document.addEventListener('input',e=>{e.target._t=1},true);
+document.addEventListener('change',e=>{if(e.isTrusted)e.target._t=0},true);
+document.addEventListener('focusout',e=>{e.target._t=0},true);
+function abgleich(a,b){
+if(a.nodeType!=1){if(a.nodeValue!=b.nodeValue)a.nodeValue=b.nodeValue;return}
+const T=a.nodeName,feld=T=='INPUT'&&a.type!='file'||T=='TEXTAREA',alt=feld&&a.defaultValue;
+for(const x of [...a.attributes])if(!b.hasAttribute(x.name)&&!['open','data-t'].includes(x.name))a.removeAttribute(x.name);
+for(const x of b.attributes)if(a.getAttribute(x.name)!=x.value)a.setAttribute(x.name,x.value);
+const K=new Set([...b.children].map(x=>x.dataset.k).filter(Boolean));let o=a.firstChild;
+for(const n of [...b.childNodes]){const k=n.dataset?.k;
+while(o?.dataset?.k&&(!k||!K.has(o.dataset.k))){const w=o;o=o.nextSibling;w.remove()}
+if(k&&o?.dataset?.k!=k){const m=[...a.children].find(x=>x.dataset.k==k);if(!m){a.insertBefore(n,o);continue}a.insertBefore(m,o);o=m}
+if(!o){a.append(n);continue}
+if(o.nodeName!=n.nodeName){a.replaceChild(n,o);o=n}else abgleich(o,n);
+o=o.nextSibling}
+while(o){const w=o;o=o.nextSibling;w.remove()}
+// Felder ohne onchange sind Entwuerfe (z. B. neue Uebung) und bleiben, wie sie sind
+if(feld&&!a._t){const v=a.defaultValue,fest=b.hasAttribute('onchange');if(a.type=='checkbox'){if(fest)a.checked=a.defaultChecked}else if((fest||v!=alt)&&a.value!=v)a.value=v}
+if(T=='SELECT'&&b.hasAttribute('onchange')){const i=Math.max(0,[...a.options].findIndex(x=>x.defaultSelected));if(a.selectedIndex!=i)a.selectedIndex=i}}
+function zeige(el,h){const b=el.cloneNode(false);b.innerHTML=h;abgleich(el,b)}
+const frisch=()=>{ansicht='';draw()};
+draw=()=>{if(!TABS().includes(tab))tab=TABS()[0];const h=(tab.startsWith('c:')?CV(tab.slice(2)):V[tab]())+`<p class="mut" style="text-align:center;font-size:12px">App Gym · Version ${APPV}</p>`,A=$('app'),neu=[tab,week,day].join('|');
+if(neu!=ansicht){ansicht=neu;A.innerHTML=h}else{const f=document.activeElement,m=A.contains(f)?f:[...A.querySelectorAll('.box')].find(x=>x.getBoundingClientRect().bottom>0),y=m?.getBoundingClientRect().top;zeige(A,h);const d=m?.isConnected?m.getBoundingClientRect().top-y:0;if(Math.abs(d)>1)scrollBy(0,d)}
+zeige($('nav'),TABS().map(t=>`<button class="${t==tab?'on':''}" onclick="gehe('${t}')">${LBL(t)}</button>`).join(''));ortBald()};
+// Bereich wechseln: jeder Bereich merkt sich seine Stelle, nochmal antippen geht nach oben
+const stelle={};
+function gehe(t){const g=t==tab;stelle[tab]=scrollY;tab=t;draw();window.scrollTo(0,g?0:stelle[t]||0)}
+// Zuletzt gesehene Stelle merken (nur auf diesem Geraet) und beim Oeffnen dorthin zurueck
+const ORT=KEY+'_ort';let ortT;
+// Karte, die gerade oben im Bild ist, samt Abstand: bleibt richtig, auch wenn darueber etwas dazukommt
+function karte(){const c=[...document.querySelectorAll('#app [data-k]')].find(x=>x.getBoundingClientRect().bottom>0);return c&&scrollY>0?{k:c.dataset.k,o:Math.round(c.getBoundingClientRect().top)}:{}}
+function ortMerken(){clearTimeout(ortT);try{localStorage.setItem(ORT,JSON.stringify({tab,week,day,y:Math.round(scrollY),...karte()}))}catch(e){}}
+function ortBald(){clearTimeout(ortT);ortT=setTimeout(ortMerken,250)}
+function start(){let o=null;try{HIST.scrollRestoration='manual';o=JSON.parse(localStorage.getItem(ORT))}catch(e){}
+if(o){if(TABS().includes(o.tab))tab=o.tab;if(S.plan.some(e=>e.week==o.week)){week=o.week;day=o.day||''}}
+draw();if(o&&o.tab==tab){const c=o.k&&[...document.querySelectorAll('#app [data-k]')].find(x=>x.dataset.k==o.k);scrollTo(0,c?c.getBoundingClientRect().top+scrollY-o.o:o.y||0)}
+addEventListener('scroll',ortBald,{passive:true});addEventListener('pagehide',ortMerken);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')ortMerken()})}
 V.Admin=()=>`<h1>Clients</h1>`+box('Neuen Client anlegen',`<p><input id="cn" placeholder="Name"></p><p><input id="cu" type="url" placeholder="Google-Sheet-Link"></p><button onclick="addClient()">Anlegen</button>`)+box('Meine Clients ('+S.clients.length+')',S.clients.length?`<table>${S.clients.map(c=>`<tr><td><b>${esc(c.n)}</b><br><small class="mut">${c.plan?c.plan.length+' Übungen':'kein Plan'}${c.res?' · Ergebnisse vom '+esc(c.res.at):''}</small><td><button onclick="tab='c:${c.id}';draw()">Öffnen</button>`).join('')}</table>`:'<p class="mut">Noch keine Clients.</p>')+`<details class="box"><summary>Ich bin ein Client</summary><p class="mut">Link vom Trainer einfügen:</p><p><input id="cl" type="url"></p><button onclick="useLink()">Öffnen</button></details>`;
 function useLink(){try{const r=$('cl').value.match(/c=([^&\s]+)/)[1];unb64(decodeURIComponent(r));localStorage.setItem('gym_client',r);localStorage.removeItem('gym_admin');location.hash='';location.reload()}catch(e){alert('Link nicht erkannt')}}
 async function addClient(){const n=$('cn').value.trim(),u=$('cu').value.trim();if(!n)return alert('Name eintragen');const c={id:uid(),n,u,cfg:defCfg(n)};S.clients.push(c);save();tab='c:'+c.id;draw();if(u)await loadC(c.id)}
 async function loadC(id){const c=cl(id);c.u=($('csu')?.value||c.u||'').trim();try{c.plan=await fetchPlan(c.u);c.msg=c.plan.length+' Übungen geladen'}catch(x){c.msg=x.message}save();draw()}
 function delC(id){if(confirm('Client samt Daten löschen?')){S.clients=S.clients.filter(c=>c.id!=id);save();tab='Admin';draw()}}
-function importRes(id){try{const c=cl(id),j=unb64($('rin').value.trim().replace(/^GYM1:/,''));c.res={t:j.t||Date.now(),at:new Date(j.t||Date.now()).toLocaleString('de',{dateStyle:'short',timeStyle:'short'}),log:j.log||[],prs:j.prs||[],wish:j.wish||'',notes:j.notes||{},zt:j.zt||{},extras:j.extras||[]};save();draw()}catch(e){alert('Ergebnis-Code nicht erkannt')}}
+function importRes(id){try{const c=cl(id),j=unb64($('rin').value.trim().replace(/^GYM1:/,''));c.res={t:j.t||Date.now(),at:new Date(j.t||Date.now()).toLocaleString('de',{dateStyle:'short',timeStyle:'short'}),log:j.log||[],prs:j.prs||[],wish:j.wish||'',notes:j.notes||{},zt:j.zt||{},extras:j.extras||[]};save();frisch()}catch(e){alert('Ergebnis-Code nicht erkannt')}}
 const link=c=>location.origin+location.pathname+'#c='+encodeURIComponent(b64(JSON.stringify({i:c.id,n:c.n,u:c.u,s:S.sync||undefined,cf:cfgOf(c)})));
 function share(t,title){if(navigator.share)navigator.share({title,text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Kopiert'))}
 async function sendRes(){const j={t:Date.now(),name:CL.n,log:Object.values(S.log).map(l=>({id:l.id,date:l.date,name:l.name,week:l.week,day:l.day,sets:l.sets,reps:l.reps,kg:l.kg,rpe:l.rpe,kgs:l.kgs})),prs:S.prs,wish:S.wish||'',notes:S.notes||{},zt:S.zt||{},extras:S.extras||[]};
@@ -313,7 +352,7 @@ const z=num($('xz').value),zt=z?String(z).replace('.',',')+' '+$('xu').value:'',
 let at=-1;S.plan.forEach((x,i)=>{if(x.week==wk&&x.day==dy)at=i});
 const nth=S.plan.filter(x=>x.week==wk&&x.day==dy&&x.name==n).length,e={id:[wk,dy,n,nth].join('|'),week:wk,day:dy,name:n,sets,reps,kg,hint:kg?kg+' kg':'',raw:'',note:'',nz:note,zt,hz:!!zt,x:[],extra:true};
 S.plan.splice(at<0?S.plan.length:at+1,0,e);(S.extras??=[]).push(e);if(note)(S.notes??={})[e.id]=note;
-if((CL?CL.u:S.url)&&(CL?CL.s:S.sync))(S.xq??=[]).push({a:'addrow',...rowX(e)});save();msg='Übung hinzugefügt';draw();await flushX()}
+if((CL?CL.u:S.url)&&(CL?CL.s:S.sync))(S.xq??=[]).push({a:'addrow',...rowX(e)});save();msg='Übung hinzugefügt';frisch();await flushX()}
 const roman=n=>{let r='';for(const[v,s]of[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){r+=s;n-=v}return r};
 const rr=n=>Math.round(n*10)/10;
 function claw(x1,y1,x2,y2,w){const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),nx=-dy/l*w/2,ny=dx/l*w/2,cx=(x1+x2)/2+ny*.5,cy=(y1+y2)/2-nx*.5;return `<path d="M${rr(x1+nx)} ${rr(y1+ny)}Q${rr(cx+nx*.7)} ${rr(cy+ny*.7)} ${rr(x2)} ${rr(y2)}Q${rr(cx-nx*.7)} ${rr(cy-ny*.7)} ${rr(x1-nx)} ${rr(y1-ny)}Z"/>`}
@@ -392,17 +431,17 @@ const asMap=(a,k)=>Object.fromEntries((a||[]).map(x=>['_'+x[k],x]));
 function mergeC(d){const b=S.base||{};for(const k of ['log','notes','zt','sw','ed'])S[k]=m3way(b[k],S[k],d[k]);
 for(const[k,id]of[['prs','t'],['extras','id']])S[k]=Object.values(m3way(asMap(b[k],id),asMap(S[k],id),asMap(d[k],id)));
 if((S.wish||'')==(b.wish||''))S.wish=d.wish;if((S.garmin?.updated||null)==(b.garmin||null))S.garmin=d.garmin}
-const commit=()=>{const a=document.activeElement;if(a&&a.matches?.('#app input:not([type=checkbox]),#app textarea'))a.blur()};
+const commit=still=>{const a=document.activeElement;if(!a?.matches?.('#app input:not([type=checkbox]),#app textarea'))return;if(!still)a.blur();else if(a._t)a.dispatchEvent(new Event('change'))};
 const status=t=>{csmsg=t;if($('cs'))$('cs').textContent=t};
 let cReady=false,ct,rt,busyC=false,again=false,csmsg='';
 const retry=f=>{clearTimeout(rt);rt=setTimeout(f,20000)};
 function cPush(){if(!CL.s||!cReady||!dirty())return;status('Speichert …');clearTimeout(ct);ct=setTimeout(cSend,1200)}
 async function cSend(){if(busyC){again=true;return}busyC=true;try{const r=JSON.parse(await post(CL.s,{a:'cget',id:CL.i}));if(r.data&&r.t!=S.t){mergeC(r.data);S.base=pickB(r.data);S.t=r.t;lsv()}
 const t=Date.now(),snap=js(pickB(S));if(await post(CL.s,{a:'cput',id:CL.i,data:{t,data:pickC(S)}})!='OK')throw 0;S.t=t;S.base=JSON.parse(snap);lsv();status('Gespeichert '+new Date(t).toLocaleTimeString('de'))}catch(e){status('Auf dem Gerät gespeichert, online folgt');retry(cSend)}busyC=false;if(again||dirty()&&csmsg.startsWith('Gesp')){again=false;cPush()}}
-async function cPull(){if(!CL||!CL.s||busyC)return;busyC=true;let ok=false;try{const r=JSON.parse(await post(CL.s,{a:'cget',id:CL.i}));commit();if(r.data&&r.t!=S.t){mergeC(r.data);S.base=pickB(r.data);S.t=r.t}
+async function cPull(){if(!CL||!CL.s||busyC)return;busyC=true;let ok=false;try{const r=JSON.parse(await post(CL.s,{a:'cget',id:CL.i}));commit(1);if(r.data&&r.t!=S.t){mergeC(r.data);S.base=pickB(r.data);S.t=r.t}
 cReady=ok=true;S.plan=mergeEx(S.plan);lsv();status('Mit Cloud abgeglichen')}catch(e){status('Cloud nicht erreichbar, Eingaben bleiben auf dem Gerät');retry(cPull)}busyC=false;if(ok){reconcileLate();draw();cPush();flushX()}}
 function reconcileLate(){const on=CL.s&&CL.u;(S.extras||[]).forEach(e=>{const nth=+e.id.split('|').at(-1)||0;if(on&&!e.inS&&!(S.xq||[]).some(q=>q.a!='delrow'&&q.week==e.week&&q.day==e.day&&q.name==e.name&&q.nth==nth))(S.xq??=[]).push({a:'addrow',...rowX(e)})})}
-if(CL){addEventListener('online',cPull);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')cPull();else{commit();if(CL.s&&cReady&&dirty()){clearTimeout(ct);cSend()}}});addEventListener('pagehide',commit)}
+if(CL){addEventListener('online',cPull);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')cPull();else{commit();if(CL.s&&cReady&&dirty()){clearTimeout(ct);cSend()}}});addEventListener('pagehide',()=>commit())}
 // Hintergrund: nur der Admin
 async function getBg(){const v=CFG().bgv;if(!v||!CL.s||lsg('gym_abgv_'+CL.i)==String(v))return;try{const r=JSON.parse(await post(CL.s,{a:'getbg',id:CL.i}));if(r.data){localStorage.setItem('gym_abg_'+CL.i,r.data);localStorage.setItem('gym_abgv_'+CL.i,v)}}catch(e){}}
 function adminBg(id,inp){if(!S.sync)return alert('Bitte zuerst unter Clients den Cloud-Speicher verbinden.');const img=new Image;img.onload=async()=>{const k=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);let an='';try{an=(await post(S.sync,{a:'putbg',id,data:{data:c.toDataURL('image/jpeg',.82)}})).trim();if(an!='OK')throw 0;cfgOf(cl(id)).bgv=Date.now();save();draw();alert('Hintergrund gespeichert')}catch(e){alert(an=='?'?'Nicht gespeichert: Es läuft noch die alte Version des Speicher-Skripts. Bitte Deploy > Manage deployments > Stift > New version > Deploy.':an=='Falsches Passwort'?'Nicht gespeichert: Das ist die Adresse des alten Trainingsplan-Skripts. Bitte die Adresse des Speicher-Sheets eintragen.':an?'Nicht gespeichert: Google meldet einen Fehler. Bitte Zugriff (Anyone) und Rechte prüfen.':'Nicht gespeichert: Speicher nicht erreichbar. Bitte Adresse, Zugriff (Anyone) und Internet prüfen.')}};img.src=URL.createObjectURL(inp.files[0])}
@@ -546,6 +585,6 @@ async function checkUpdate(){if(newV)return applyUpdate();try{const u=location.p
 if(location.protocol=='https:'||location.hostname=='localhost'){setTimeout(checkUpdate,3000);const uiv=setInterval(()=>{if(document.visibilityState=='visible')newV?applyUpdate():0},5000),uic=setInterval(()=>{if(document.visibilityState=='visible')checkUpdate()},300000);uiv?.unref?.();uic?.unref?.();document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')checkUpdate()})}
 // App-Link im selben Tab eingefuegt: Seite neu laden
 addEventListener('hashchange',()=>{if(/[#&](c=|admin)/.test(location.hash))location.reload()});
-if(CL){draw();refresh().then(cPull)}else{draw();pull()}
+start();if(CL)refresh().then(cPull);else pull();
 </script>
 </body></html>
