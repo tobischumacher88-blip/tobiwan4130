@@ -124,13 +124,8 @@ box('Muskelgruppen, letzte 7 Tage',body(M,FIG()||undefined)+`<p class="mut">${Ob
 (H.length?box('Ø Puls je Training',chart(H.map(a=>a.date),H.map(a=>a.hr),0,{u:'bpm'})):'')+
 (A.length?box('Aktivitäten',`<table>${A.map(a=>`<tr><td>${esc(a.date)}<td>${esc(a.name)}<td>${a.min} min<td>${a.hr?a.hr+' / '+(a.max||'–'):''}<td>${a.kcal||''} kcal`).join('')}</table>`):'')},
 Rekorde(){const P=[...S.prs].sort((a,b)=>a.name.localeCompare(b.name)||b.date.localeCompare(a.date));
-<<<<<<< Updated upstream
 return `<h1>Personal Records</h1><div class="box pr"><input id="pn" placeholder="Übung"> <label>kg <input id="pk" type="number" step="any"></label> <label>Wdh. <input id="pw" type="number" value="1"></label> <input id="pd" type="date" value="${today()}"> <button onclick="addPR()">Rekord speichern</button></div>`+
-box('Verlauf',`<table>${P.map(p=>`<tr><td>${esc(p.name)}<br><small class="mut">${esc(p.date)}</small><td>${p.kg} kg × ${p.reps}<td>1RM ${e1(p.kg,p.reps)}<td><button onclick="S.prs=S.prs.filter(x=>x.t!=${p.t});save();draw()">Löschen</button>`).join('')}</table>`)+`<button onclick="backup()">Sicherung herunterladen</button>`}};
-=======
-return `<h1>Personal Records</h1><div class="box"><input id="pn" placeholder="Übung"> <label>kg <input id="pk" type="number" step="any"></label> <label>Wdh. <input id="pw" type="number" value="1"></label> <input id="pd" type="date" value="${today()}"> <button onclick="addPR()">Rekord speichern</button></div>`+
 box('Verlauf',`<table>${P.map(p=>`<tr><td>${esc(p.name)}<br><small class="mut">${esc(p.date)}</small><td>${p.kg} kg × ${p.reps}<td>1RM ${e1(p.kg,p.reps)||'–'}<td><button onclick="S.prs=S.prs.filter(x=>x.t!=${p.t});save();draw()">Löschen</button>`).join('')}</table>`)+`<button onclick="backup()">Sicherung herunterladen</button>`}};
->>>>>>> Stashed changes
 
 function body(M,bp){const T=bp===true?'panther':bp||'';const ac=(document.body.style&&document.body.style.getPropertyValue?document.body.style.getPropertyValue('--acc'):'').trim()||'#ff2a1a';const K=T=='panther'?{hot:'#b45cff',cold:'#1c1530',st:'#5b32b5',fb:'#e2c8ff',tn:'#2f2748',bs:'#0d0a16'}:T=='goku'?{hot:'#ff8a00',cold:'#5a1d0e',st:'#2a0e06',fb:'#ffe2a8',tn:'#8a5a30',bs:'#2a0e06'}:T=='standard'?{hot:ac,cold:'#4a3836',st:'#1a1010',fb:'#ffffff',tn:'#d8cdb8',bs:'#2a2020'}:{hot:'#ff2a1a',cold:'#8c524e',st:'#3a1614',fb:'#ffe0d2',tn:'#e6d8bd',bs:'#5a302f'};
 const GK=T=='goku'?'<path d="M44.5 150L51.5 148L50.5 161L45 161Z" fill="#1d4fd8"/><path d="M0 134H25L26 146H0Z" fill="#1d4fd8"/><path d="M5 252H20L22 284L8 285Z" fill="#1d4fd8" stroke="#ffd23f" stroke-width=".8"/>':'';const max=Math.max(1,...Object.values(M));
@@ -313,7 +308,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();try{const np=await fetchPlan(CL.u);commit(1);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='18';
+const APPV='19';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
