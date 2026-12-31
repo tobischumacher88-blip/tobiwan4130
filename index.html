@@ -319,18 +319,21 @@ const ICONS={hantel:'Hantel',leopard:'Leopard',langhantel:'Langhantel',drache:'D
 // 'bild' = Symbol aus dem Hintergrundbild, wird im Geraet erzeugt (keine oeffentliche Datei). Vorgabe fuer Clients mit eigenem Bild
 const stdBild=n=>slug(n).startsWith('vanessa')?BG_VANESSA:slug(n).startsWith('tobi')?BG_TOBI:'',hatBild=(f,n)=>!!(f?.bgv||stdBild(n));
 const icoOf=(f,n)=>f?.ic=='bild'&&hatBild(f,n)||Object.hasOwn(ICONS,f?.ic||'')?f.ic:slug(n).startsWith('vanessa')?'leopard':slug(n).startsWith('tobi')?'langhantel':f?.bgv?'bild':'hantel',icoUrl=(k,s)=>new URL(k=='hantel'||k=='bild'?`icon-${s}.png`:`icons/${k}-${s}.png`,location.origin+location.pathname).href;
-// Android liest das Symbol aus dem Manifest, das iPhone aus apple-touch-icon
+// Android liest das Symbol aus dem Manifest, das iPhone aus apple-touch-icon.
+// Das Manifest nur bei echter Aenderung neu setzen und die Symbole darin klein halten (unter 32 KB), sonst kann die Installation in Chrome scheitern.
+// id je Client: sonst haelt Chrome die Admin-App und alle Clients fuer dieselbe App
+let mfAlt='';
 // iOS 27 zeigt bei Symbolen aus dem Netz teils nur einen Buchstaben: dort steckt das Symbol deshalb als data:-Adresse in der Seite
 let icoDa=null;
 const icoY=f=>Math.min(100,Math.max(0,f?.iy??25));
-function quadrat(src,s,y=50){return new Promise((ja,nein)=>{const im=new Image;im.onerror=nein;im.onload=()=>{try{const c=document.createElement('canvas'),x=c.getContext('2d'),q=Math.min(im.width,im.height);c.width=c.height=s;x.imageSmoothingQuality='high';x.drawImage(im,(im.width-q)/2,(im.height-q)*y/100,q,q,0,0,s,s);ja(c.toDataURL('image/png'))}catch(e){nein(e)}};im.src=src})}
+function quadrat(src,s,y=50,max=0){return new Promise((ja,nein)=>{const im=new Image;im.onerror=nein;im.onload=()=>{try{const c=document.createElement('canvas'),x=c.getContext('2d'),q=Math.min(im.width,im.height);c.width=c.height=s;x.imageSmoothingQuality='high';x.drawImage(im,(im.width-q)/2,(im.height-q)*y/100,q,q,0,0,s,s);let d=c.toDataURL('image/png');if(max)for(const g of [.85,.7,.55,.4,.25]){const e=c.toDataURL('image/webp',g);if(!e.startsWith('data:image/webp'))break;d=e;if(d.length<=max)break}ja(d)}catch(e){nein(e)}};im.src=src})}
 async function setIcon(){const f=CL?CFG():null,k=CL?icoOf(f,CL.n):'hantel',src=k=='bild'?(f.bgv?lsg('gym_abg_'+CL.i):stdBild(CL.n)):icoUrl(k,512),key=[k,src?src.length+src.slice(-40):'',icoY(f)].join('|');
 if(icoDa?.key==key)return icoLinks(k,icoDa);
 icoLinks(k,icoDa?.k=='bild'&&k=='bild'?icoDa:null);if(!src)return;
-try{const y=k=='bild'?icoY(f):50,n={key,k,touch:await quadrat(src,180,y)};if(k=='bild'&&CL)n.icons=await Promise.all([[192,'any'],[512,'any maskable']].map(async([s,purpose])=>({src:await quadrat(src,s,y),sizes:s+'x'+s,type:'image/png',purpose})));
+try{const y=k=='bild'?icoY(f):50,n={key,k,touch:await quadrat(src,180,y)};if(k=='bild'&&CL)n.icons=await Promise.all([[192,'any',9000],[384,'any maskable',19000]].map(async([s,purpose,max])=>{const d=await quadrat(src,s,y,max);return{src:d,sizes:s+'x'+s,type:d.slice(5,d.indexOf(';')),purpose}}));
 if(k==(CL?icoOf(CFG(),CL.n):'hantel')&&(k!='bild'||y==icoY(CFG()))){icoDa=n;icoLinks(k,n)}}catch(e){}}
 function icoLinks(k,d){let a=document.querySelector('link[rel=apple-touch-icon]');if(!a){a=document.createElement('link');a.rel='apple-touch-icon';document.head.append(a)}a.href=d?.touch||icoUrl(k,192);document.querySelector('link[rel=icon]').href=d?.icons?.[0].src||icoUrl(k,192);
-if(CL)try{document.title='Trainingsplan';let t=document.querySelector('meta[name=apple-mobile-web-app-title]');if(!t){t=document.createElement('meta');t.name='apple-mobile-web-app-title';document.head.append(t)}t.content='Trainingsplan';const u=location.origin+location.pathname,mf={name:'Trainingsplan',short_name:'Trainingsplan',start_url:u+'#c='+encodeURIComponent(b64(JSON.stringify(CL))),scope:u,display:'standalone',background_color:'#2a1708',theme_color:'#e8891a',icons:d?.icons||['any','maskable'].flatMap(purpose=>[192,512].map(s=>({src:icoUrl(k,s),sizes:s+'x'+s,type:'image/png',purpose})))},ml=document.querySelector('link[rel=manifest]');if(ml.href.startsWith('blob:'))URL.revokeObjectURL(ml.href);ml.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}))}catch(e){}}
+if(CL)try{document.title='Trainingsplan';let t=document.querySelector('meta[name=apple-mobile-web-app-title]');if(!t){t=document.createElement('meta');t.name='apple-mobile-web-app-title';document.head.append(t)}t.content='Trainingsplan';const u=location.origin+location.pathname,mf={id:u+'?client='+encodeURIComponent(CL.i),name:'Trainingsplan',short_name:'Trainingsplan',start_url:u+'#c='+encodeURIComponent(b64(JSON.stringify(CL))),scope:u,display:'standalone',background_color:'#2a1708',theme_color:'#e8891a',icons:d?.icons||['any','maskable'].flatMap(purpose=>[192,512].map(s=>({src:icoUrl(k,s),sizes:s+'x'+s,type:'image/png',purpose})))},ml=document.querySelector('link[rel=manifest]'),neu=JSON.stringify(mf);if(neu!=mfAlt){const alt=ml.href;mfAlt=neu;ml.href=URL.createObjectURL(new Blob([neu],{type:'application/manifest+json'}));if(alt.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(alt),60000)}}catch(e){}}
 async function fetchPlan(u){const id=u.match(/\/d\/([\w-]{20,})/),gid=(u.match(/gid=(\d+)/)||[])[1]||0;
 const tries=id&&!u.includes('/d/e/')?[`https://docs.google.com/spreadsheets/d/${id[1]}/export?format=csv&gid=${gid}`,`https://docs.google.com/spreadsheets/d/${id[1]}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}`]:[u];
 for(const x of tries){try{const r=await fetch(x),t=await r.text();if(!r.ok||t.trim().startsWith('<'))continue;const p=parse(csv(t));if(p.length)return p}catch(e){}}
@@ -338,7 +341,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();setIcon();try{const np=await fetchPlan(CL.u);commit(1);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='28';
+const APPV='29';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
