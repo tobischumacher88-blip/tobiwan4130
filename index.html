@@ -50,7 +50,7 @@ let S={api:'',pw:'',gid:0,q:[],url:'',plan:[],log:{},prs:[],garmin:null},tab='Pl
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Speicher voll oder gesperrt')};typeof pushSync=='function'&&pushSync()};
 const today=()=>new Date().toLocaleDateString('sv'),num=s=>parseFloat(String(s).replace(',','.'))||0,uniq=a=>[...new Set(a)];
-const vol=e=>e.kgs?e.reps*sum(e.kgs):e.sets*e.reps*e.kg,e1=(kg,r)=>Math.round(kg*(r>1?1+r/30:1)*10)/10,sum=a=>a.reduce((x,y)=>x+y,0);
+const vol=e=>e.kgs?e.reps*sum(e.kgs):e.sets*e.reps*e.kg,brz=(kg,r)=>kg>0&&r>=1&&r<37?kg*36/(37-r):0/* Brzycki: 1RM = Gewicht × 36 / (37 − Wdh.) */,e1=(kg,r)=>r>20?0:Math.round(brz(kg,r)*10)/10,sum=a=>a.reduce((x,y)=>x+y,0);
 const groups=[['Beine',/bein|knie|squat|ausfall|lunge|waden|calf|hip|glute|rumän|rdl|leg|abdukt|adduk|romanian|thrust|kickback|good.?morning/i],['Schultern',/schulter|shoulder|seitheb|lateral|military|overhead|face|shrug/i],['Brust',/bank|bench|brust|fly|liegest|push.?up|chest|butterfly/i],['Rücken',/ruder|klimm|lat|kreuz|deadlift|row|pull|chin|rücken/i],['Arme',/bizeps|biceps|trizeps|triceps|curl|dips/i],['Core',/bauch|plank|crunch|core|sit|chop|ab.?wheel|russian|hanging|dead.?bug|pallof|mountain|twist|rollout/i]];
 const group=n=>(groups.find(g=>g[1].test(n))||['Sonstige'])[0];
 
@@ -100,7 +100,7 @@ const l=d.filter(x=>k in D[x]);return{k,l,v:l.map(x=>D[x][k])}}
 
 function tips(){const T=[],by={};Object.values(S.log).sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>(by[l.name]??=[]).push(l));
 for(const[n,a]of Object.entries(by)){const l=a.at(-1),t=a.slice(-3);if(!l.kg)continue;
-if(t.length==3&&t.every(x=>e1(x.kg,x.reps)<=e1(t[0].kg,t[0].reps)))T.push(`${n}: seit 3 Einheiten kein Zuwachs. Eine leichte Woche (ca. −10 %) oder anderes Wiederholungsschema.`);
+if(t.length==3&&e1(t[0].kg,t[0].reps)&&t.every(x=>e1(x.kg,x.reps)<=e1(t[0].kg,t[0].reps)))T.push(`${n}: seit 3 Einheiten kein Zuwachs. Eine leichte Woche (ca. −10 %) oder anderes Wiederholungsschema.`);
 else if(l.rpe&&l.rpe<=7)T.push(`${n}: RPE ${l.rpe}, nächstes Mal ${l.kg+2.5} kg probieren.`);
 else if(l.rpe>=9.5)T.push(`${n}: sehr schwer. Gewicht halten, bis die Wiederholungen sauber gehen.`)}
 const wk=uniq(Object.values(S.log).map(l=>l.week)).sort((a,b)=>a-b).map(w=>sum(Object.values(S.log).filter(l=>l.week==w).map(vol)));
@@ -113,7 +113,7 @@ return T.length?'<ul>'+T.map(t=>`<li>${esc(t)}</li>`).join('')+'</ul>':'<p class
 const V={
 Statistik(){const ws=uniq(S.plan.map(e=>e.week));return '<h1>Statistik</h1>'+(ws.length>1?`<select onchange="week=+this.value;draw()">${ws.map(x=>`<option value="${x}" ${x==week?'selected':''}>Woche ${x}</option>`).join('')}</select>`:'')+statBoxes(S.plan,Object.values(S.log),FIG(),week)},
 Kraft(){const H=history(),N=Object.keys(H).sort();if(!N.includes(sel))sel=N[0]||'';const d=Object.keys(H[sel]||{}).sort(),v=d.map(x=>H[sel][x]);
-return `<h1>Kraftentwicklung</h1>`+liftBox(S.plan,Object.values(S.log),S.prs,gainOf(CL&&CFG()),barOf(CL&&CFG()))+box('Verlauf je Übung: geschätztes 1RM (kg)',`<select onchange="sel=Object.keys(history()).sort()[this.selectedIndex];draw()">${N.map(n=>`<option ${n==sel?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(d,v,0,{u:'kg',t:sel+' · geschätztes 1RM'})}<p>${v.length>1?'Veränderung seit Beginn: '+((v.at(-1)/v[0]-1)*100).toFixed(1)+' %':'Ab zwei Trainingstagen siehst du die Tendenz.'}</p>`)},
+return `<h1>Kraftentwicklung</h1>`+liftBox(S.plan,Object.values(S.log),S.prs,gainOf(CL&&CFG()),barOf(CL&&CFG()))+box('Verlauf je Übung: geschätztes 1RM (kg)',`<select onchange="sel=Object.keys(history()).sort()[this.selectedIndex];draw()">${N.map(n=>`<option ${n==sel?'selected':''}>${esc(n)}</option>`).join('')}</select>${chart(d,v,0,{u:'kg',t:sel+' · geschätztes 1RM'})}<p>${v.length>1?'Veränderung seit Beginn: '+((v.at(-1)/v[0]-1)*100).toFixed(1)+' %':'Ab zwei Trainingstagen siehst du die Tendenz.'}<br>Brzycki-Formel: Gewicht × 36 / (37 − Wdh.). Über 10 Wdh. nur grob geschätzt, über 20 Wdh. ohne Wert.</p>`)},
 Garmin(){const A=S.garmin?.activities||[],from=new Date(Date.now()-6*864e5).toLocaleDateString('sv'),M={};
 const add=(n,s)=>{const g=group(n.replace(/_/g,' '));M[g]=(M[g]||0)+s};A.filter(a=>a.date>=from).forEach(a=>(a.sets||[]).forEach(s=>add(s[0],s[1])));
 let src='Garmin-Uhr';if(!Object.keys(M).length){src='abgehakte Übungen';Object.values(S.log).filter(l=>l.date>=from).forEach(l=>add(l.name,l.sets))}
@@ -125,7 +125,7 @@ box('Muskelgruppen, letzte 7 Tage',body(M,FIG()||undefined)+`<p class="mut">${Ob
 (A.length?box('Aktivitäten',`<table>${A.map(a=>`<tr><td>${esc(a.date)}<td>${esc(a.name)}<td>${a.min} min<td>${a.hr?a.hr+' / '+(a.max||'–'):''}<td>${a.kcal||''} kcal`).join('')}</table>`):'')},
 Rekorde(){const P=[...S.prs].sort((a,b)=>a.name.localeCompare(b.name)||b.date.localeCompare(a.date));
 return `<h1>Personal Records</h1><div class="box pr"><input id="pn" placeholder="Übung"> <label>kg <input id="pk" type="number" step="any"></label> <label>Wdh. <input id="pw" type="number" value="1"></label> <input id="pd" type="date" value="${today()}"> <button onclick="addPR()">Rekord speichern</button></div>`+
-box('Verlauf',`<table>${P.map(p=>`<tr><td>${esc(p.name)}<br><small class="mut">${esc(p.date)}</small><td>${p.kg} kg × ${p.reps}<td>1RM ${e1(p.kg,p.reps)}<td><button onclick="S.prs=S.prs.filter(x=>x.t!=${p.t});save();draw()">Löschen</button>`).join('')}</table>`)+`<button onclick="backup()">Sicherung herunterladen</button>`}};
+box('Verlauf',`<table>${P.map(p=>`<tr><td>${esc(p.name)}<br><small class="mut">${esc(p.date)}</small><td>${p.kg} kg × ${p.reps}<td>1RM ${e1(p.kg,p.reps)||'–'}<td><button onclick="S.prs=S.prs.filter(x=>x.t!=${p.t});save();draw()">Löschen</button>`).join('')}</table>`)+`<button onclick="backup()">Sicherung herunterladen</button>`}};
 
 function body(M,bp){const T=bp===true?'panther':bp||'';const ac=(document.body.style&&document.body.style.getPropertyValue?document.body.style.getPropertyValue('--acc'):'').trim()||'#ff2a1a';const K=T=='panther'?{hot:'#b45cff',cold:'#1c1530',st:'#5b32b5',fb:'#e2c8ff',tn:'#2f2748',bs:'#0d0a16'}:T=='goku'?{hot:'#ff8a00',cold:'#5a1d0e',st:'#2a0e06',fb:'#ffe2a8',tn:'#8a5a30',bs:'#2a0e06'}:T=='standard'?{hot:ac,cold:'#4a3836',st:'#1a1010',fb:'#ffffff',tn:'#d8cdb8',bs:'#2a2020'}:{hot:'#ff2a1a',cold:'#8c524e',st:'#3a1614',fb:'#ffe0d2',tn:'#e6d8bd',bs:'#5a302f'};
 const GK=T=='goku'?'<path d="M44.5 150L51.5 148L50.5 161L45 161Z" fill="#1d4fd8"/><path d="M0 134H25L26 146H0Z" fill="#1d4fd8"/><path d="M5 252H20L22 284L8 285Z" fill="#1d4fd8" stroke="#ffd23f" stroke-width=".8"/>':'';const max=Math.max(1,...Object.values(M));
@@ -308,7 +308,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();try{const np=await fetchPlan(CL.u);commit(1);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='18';
+const APPV='19';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
@@ -594,14 +594,15 @@ function resetAdminBg(id){cfgOf(cl(id)).bgv=0;save();draw()}
 const LIFTS=[['Squat','Kniebeuge',/squat|kniebeuge(?!r)/i,/split|bulgar|goblet|hack|front|jump|belt|pistol|sissy|überkopf|overhead/i],['Bench','Bankdrücken',/bench|bankdrück|floor.?press/i,/schräg|incline|decline|dumbbell|\bkh\b|kurzhantel|board|pin/i],['Deadlift','Kreuzheben',/deadlift|kreuzheb/i,/rumän|roman|\brdl\b|stiff|gestreckt|einbein|single|rack|block|defi[cz]it/i]];
 const isLift=(n,L)=>L[2].test(n)&&!L[3].test(n)&&!/aufwärm|warm.?up|ramp/i.test(n),isSpeed=n=>/speed|dynam/i.test(n);
 const xv=(e,re)=>(e.x||[]).find(([t])=>re.test(t))?.[1]||'';
-const e1r=(kg,r,rpe)=>{const n=r+(rpe>=6&&rpe<10?10-rpe:0);return !kg||!r||n>12?0:n<=1?kg:kg*(1+n/30)};
+// Hauptuebungen: Brzycki nur bis 10 Wdh., darueber zu ungenau
+const e1r=(kg,r)=>r>10?0:brz(kg,r);
 const h5=v=>Math.round(v*2)/2,kgf=v=>h5(v).toLocaleString('de');
 function liftData(plan,L,prs,gain){const weeks=uniq(plan.map(e=>e.week)).sort((a,b)=>a-b),g=gain/100,by={};L.forEach(l=>by[l.id]=l);
 const first=L.map(l=>l.date).sort()[0]||'9999';
-return LIFTS.map(X=>{const P=plan.filter(e=>isLift(e.name,X)),B=[];let top=null,need=0;
-P.forEach(e=>{const m=xv(e,/%|anteil/i).match(/^\s*(\d+(?:[.,]\d+)?)\s*%\s*$/),p=m?num(m[1]):0;if(e.kg&&p>=30&&p<=110)B.push(e.kg/p*100);if(e.kg&&!isSpeed(e.name)){if(!top||e.kg>top.kg)top=e;need=Math.max(need,e1r(e.kg,e.reps,num(xv(e,/^rpe/i))||num((e.raw||'').match(/RPE\s*([\d.,]+)/i)?.[1]||0)))}});
+return LIFTS.map(X=>{const P=plan.filter(e=>isLift(e.name,X)),B=[];let plan1=null,best=null;const mehr=(a,b)=>b.v>(a?.v||0)?b:a;
+P.forEach(e=>{const m=xv(e,/%|anteil/i).match(/^\s*(\d+(?:[.,]\d+)?)\s*%\s*$/),p=m?num(m[1]):0;if(e.kg&&p>=30&&p<=110)B.push(e.kg/p*100);if(e.kg&&!isSpeed(e.name))plan1=mehr(plan1,{kg:e.kg,reps:e.reps,week:e.week,v:e1r(e.kg,e.reps)})});const need=plan1?.v||0;
 B.sort((a,b)=>a-b);const basis=B.length?(B[(B.length-1)>>1]+B[B.length>>1])/2:need;
-const R=(prs||[]).filter(p=>isLift(p.name,X)).map(p=>({v:e1r(p.kg,p.reps),d:p.date})),T=L.filter(l=>isLift(l.name,X)),ev=T.filter(l=>!isSpeed(l.name)).map(l=>({w:l.week,d:l.date,v:Math.max(...(l.kgs||[l.kg]).map(k=>e1r(k,l.reps,l.rpe)))}));
+const R=(prs||[]).filter(p=>isLift(p.name,X)).map(p=>({v:e1r(p.kg,p.reps),d:p.date})),T=L.filter(l=>isLift(l.name,X)),ev=T.filter(l=>!isSpeed(l.name)).map(l=>({w:l.week,d:l.date,v:Math.max(...(l.kgs||[l.kg]).map(k=>{const v=e1r(k,l.reps);best=mehr(best,{kg:k,reps:l.reps,week:l.week,v});return v}))}));
 let start=basis,src=B.length?'Prozente im Plan':'Gewichte im Plan';R.filter(r=>r.d<=first).forEach(r=>{if(r.v>start){start=r.v;src='Rekord vom '+r.d}});
 if(!start&&ev.length){start=ev[0].v;src='erstes Training'}if(!start&&R.length){start=R[0].v;src='Rekord vom '+R[0].d}
 const done=P.filter(e=>by[e.id]),dn=Math.max(-1,...done.map(e=>weeks.indexOf(e.week))),step=P.length?start*g*weeks.length/P.length:0;
@@ -610,7 +611,7 @@ let c=start;const act=[start];weeks.forEach((w,i)=>{if(i>dn)return;P.filter(e=>e
 R.forEach(r=>{if(r.v>c){c=r.v;src='Rekord vom '+r.d;act[act.length-1]=c}});
 const now=c,fc=[now];if(dn>=0)c+=step*P.filter(e=>e.week==weeks[dn]&&!by[e.id]).length;for(let i=dn+1;i<weeks.length;i++){c+=step*P.filter(e=>e.week==weeks[i]).length;fc.push(c)}
 if(dn==weeks.length-1&&c>now)fc.push(c);const goal=Math.max(c,done.length<P.length?need:0);if(fc.length>1)fc[fc.length-1]=goal;
-return{n:X[0],de:X[1],start,now,goal,src,top,act,fc,weeks,done:done.length,all:P.length}})}
+return{n:X[0],de:X[1],start,now,goal,src,plan1,best,act,fc,weeks,done:done.length,all:P.length}})}
 // Langhantel mit Scheiben in Wettkampffarben
 const PL=[[25,'#d3202c',86,15,1],[20,'#1c50b8',86,13,1],[15,'#f3c300',86,11,0],[10,'#17954a',86,10,1],[5,'#f4f4f4',50,8,0],[2.5,'#d3202c',42,6,1],[2,'#1c50b8',38,6,1],[1.5,'#f3c300',34,5,0],[1,'#17954a',30,5,1],[.5,'#f4f4f4',26,4,0]];
 function plates(kg,bar){let s=Math.max(0,Math.round(kg-bar))/2;const o=[];for(const p of PL)while(s>=p[0]-1e-9){o.push(p);s-=p[0]}return o}
@@ -703,10 +704,11 @@ if(z.tab){if(el.firstElementChild?.tagName!='TABLE')el.innerHTML=`<table>${sp.p.
 const W=Math.round(el.clientWidth),H=Math.round(el.clientHeight);if(W<80||H<80)return;const o={W,H,a:z.a,b:z.b,sel,big:1};el.innerHTML=c3svg(sp,o);z.g=o.g}
 function liftChart(d){const n=d.weeks.length,k=d.act.length-1,l=['Start',...d.weeks.map(w=>'W'+w)];
 return c3box({p:l.map((x,i)=>n?i/n:.5),l,f:['Start',...d.weeks.map(w=>'Nach Woche '+w)],t:d.n+' · Verlauf und Prognose',u:'kg',r:kgf,s:[{n:'Erreicht',v:d.act,i:d.act.map((v,i)=>i),c:'var(--ink)'},...(d.fc.length>1?[{n:'Prognose',v:d.fc,i:d.fc.map((v,i)=>Math.min(n,k+i)),c:'var(--acc)',d:1}]:[])]})}
+const brzTxt=(t,b)=>b?`<br>${t}: ${b.kg.toLocaleString('de')} kg × ${b.reps} (Woche ${b.week}) = <b>${b.v.toLocaleString('de',{maximumFractionDigits:1})} kg</b>`:'';
 function liftBox(plan,L,prs,gain,bar=20){const D=liftData(plan,L,prs,gain),A=D.filter(d=>d.start);
 const two=(a,b)=>`<div class="lv"><span><small class="mut">Aktuell</small>${a} kg</span><span><small class="mut">Möglich am Planende</small><em>${b} kg</em></span></div>`;
-return D.map(d=>d.start?box(`${d.n} · ${d.de}`,`${two(kgf(d.now),kgf(d.goal))}<div class="bw"><small class="mut">Aktuell</small>${barbell(d.now,bar)}<small class="mut">${plTxt(d.now,bar)}</small></div>${Math.round(d.goal)==Math.round(d.now)?'':`<div class="bw"><small class="mut">Möglich am Planende</small>${barbell(d.goal,bar)}<small class="mut">${plTxt(d.goal,bar)}</small></div>`}${liftChart(d)}<p class="mut">${d.done} von ${d.all} Trainingseinträgen erledigt${d.now-d.start>=.25?` · seit Start +${kgf(d.now-d.start)} kg`:''}<br>Grundlage: ${esc(d.src)}${d.top?` · Schwerster geplanter Satz: ${kgf(d.top.kg)} kg × ${d.top.reps} (Woche ${d.top.week})`:''}</p>`):box(`${d.n} · ${d.de}`,'<p class="mut">Noch keine Gewichte im Plan und kein Rekord.</p>')).join('')+
-box('Total und Berechnung',(A.length==3?two(kgf(sum(A.map(d=>h5(d.now)))),kgf(sum(A.map(d=>h5(d.goal))))):'')+`<p class="mut">Theoretische Werte für 1 Wiederholung. Jeder abgehakte Satz der Hauptübungen erhöht den Wert, weniger Gewicht oder Wdh. als geplant zählt entsprechend weniger. Starke Sätze und neue Rekorde zählen direkt. Angenommen sind ${String(gain).replace('.',',')} % Steigerung pro Woche. Auf der Hantel ist auf ganze kg gerundet. Maximalversuche nur aufgewärmt und mit Absicherung.</p>`)}
+return D.map(d=>d.start?box(`${d.n} · ${d.de}`,`${two(kgf(d.now),kgf(d.goal))}<div class="bw"><small class="mut">Aktuell</small>${barbell(d.now,bar)}<small class="mut">${plTxt(d.now,bar)}</small></div>${Math.round(d.goal)==Math.round(d.now)?'':`<div class="bw"><small class="mut">Möglich am Planende</small>${barbell(d.goal,bar)}<small class="mut">${plTxt(d.goal,bar)}</small></div>`}${liftChart(d)}<p class="mut">${d.done} von ${d.all} Trainingseinträgen erledigt${d.now-d.start>=.25?` · seit Start +${kgf(d.now-d.start)} kg`:''}<br>Grundlage: ${esc(d.src)}${brzTxt('1RM aus bestem erledigten Satz',d.best)}${brzTxt('1RM aus bestem geplanten Satz',d.plan1)}${d.best||d.plan1?'':'<br>1RM nach Formel: noch kein passender Satz (Speed-Sätze und mehr als 10 Wdh. zählen nicht)'}</p>`):box(`${d.n} · ${d.de}`,'<p class="mut">Noch keine Gewichte im Plan und kein Rekord.</p>')).join('')+
+box('Total und Berechnung',(A.length==3?two(kgf(sum(A.map(d=>h5(d.now)))),kgf(sum(A.map(d=>h5(d.goal))))):'')+`<p class="mut">Theoretische Werte für 1 Wiederholung (1RM), berechnet mit der Brzycki-Formel: Gewicht × 36 / (37 − Wdh.), bis 10 Wdh. Stehen Prozente im Plan, kommt der Startwert daraus. Jeder abgehakte Satz der Hauptübungen erhöht den Wert, weniger Gewicht oder Wdh. als geplant zählt entsprechend weniger. Starke Sätze und neue Rekorde zählen direkt. Angenommen sind ${String(gain).replace('.',',')} % Steigerung pro Woche. Auf der Hantel ist auf ganze kg gerundet. Maximalversuche nur aufgewärmt und mit Absicherung.</p>`)}
 const barOf=f=>+(f?.bar||20);
 // Ergebnisse genau der richtigen Zeile zuordnen
 const byRow=(P,o)=>{const n={},alt=m3(o),r={};P.forEach(e=>n[k3(e.id)]=(n[k3(e.id)]||0)+1);P.forEach(e=>{const v=o?.[e.id]??(n[k3(e.id)]==1?alt[k3(e.id)]:undefined);if(v!==undefined)r[e.id]=v});return r};
