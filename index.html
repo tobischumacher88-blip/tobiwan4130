@@ -341,7 +341,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();setIcon();try{const np=await fetchPlan(CL.u);commit(1);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save()}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='29';
+const APPV='30';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
@@ -393,9 +393,20 @@ const link=c=>location.origin+location.pathname+'#c='+encodeURIComponent(b64(JSO
 function share(t,title){if(navigator.share)navigator.share({title,text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Kopiert'))}
 let sendet=false;
 async function sendRes(){if(sendet)return;commit();const j={t:Date.now(),name:CL.n,log:Object.values(S.log).map(l=>({id:l.id,date:l.date,name:l.name,week:l.week,day:l.day,sets:l.sets,reps:l.reps,kg:l.kg,rpe:l.rpe,kgs:l.kgs,rs:l.rs})),prs:S.prs,wish:S.wish||'',notes:S.notes||{},zt:S.zt||{},extras:S.extras||[]};
-if(CL.s){sendet=true;sendSt('Wird gesendet …');const rows=rowsOf(S.plan,e=>S.log[e.id]).map((x,i)=>({...x,note:S.notes?.[S.plan[i].id]??S.plan[i].nz}));
+if(CL.s){sendet=true;sendSt('Wird gesendet …');const rows=meineRows();
 try{let t=await post(CL.s,{a:'send',id:CL.i,data:{...j,rows}});if(t=='Zu groß')t=await post(CL.s,{a:'send',id:CL.i,data:j});if(t!='OK')throw 0;S.sent=j.t;lsv();sendet=false;sendSt();return}catch(e){sendet=false;sendSt('Nicht gesendet. Bitte später noch einmal versuchen.');alert('Direktes Senden hat nicht geklappt. Du kannst den Code stattdessen teilen.')}}
 share('GYM1:'+b64(JSON.stringify(j)),'Meine Ergebnisse')}
+const meineRows=()=>rowsOf(S.plan,e=>S.log[e.id]).map((x,i)=>({...x,note:S.notes?.[S.plan[i].id]??S.plan[i].nz}));
+// PDF an die eigene Mail-Adresse des Clients. Verschickt wird im Speicher-Skript ab Version 11 (Aktion mailpdf)
+let pmB=false,pmT='';
+const pmSt=t=>{pmT=t;if($('pb'))$('pb').disabled=pmB;if($('ps'))$('ps').textContent=t},mailOk=m=>/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(m);
+function setMail(v){v=v.trim();if(v==(S.mail||''))return;S.mail=v;save()}
+async function mailPdf(){if(pmB)return;commit();const f=$('em');if(f)setMail(f.value);const m=S.mail||'';if(!mailOk(m))return pmSt('Bitte trage eine gültige E-Mail-Adresse ein.');
+const rows=meineRows();if(!rows.some(e=>e.date))return pmSt('Du hast noch keine Übung abgehakt. Danach kannst du dir dein PDF schicken.');if(!window.jspdf)return pmSt('Dafür brauchst du Internet. Bitte die App online neu öffnen.');
+pmB=true;pmSt('Wird gesendet …');let t='';try{if(srv<11)srv=+(await post(CL.s,{a:'ping'})).match(/^OK (\d+)/)?.[1]||0;
+// Aeltere Skripte kennen die Aktion nicht und wuerden "Passwort noetig" antworten, das wuerde die App sperren
+if(srv<11)t='Der Versand ist noch nicht eingerichtet. Bitte sag deinem Trainer Bescheid.';else{const a=await post(CL.s,{a:'mailpdf',mail:m,pdf:trainPdf(CL.n,{prs:S.prs},rows).output('datauristring').split(',')[1]});t=a=='OK'?'✓ Gesendet an '+m+' am '+zeit(Date.now())+'. Nichts da? Schau auch im Spam-Ordner nach.':a.startsWith('Fehler: ')?a.slice(8):'Nicht gesendet. Bitte später noch einmal versuchen.'}}catch(e){t='Nicht gesendet. Bitte später noch einmal versuchen.'}pmB=false;pmSt(t)}
+const pdfBox=()=>!CL?.s?'':box('Dein Training als PDF',`<p class="mut">Du bekommst alles, was du in deinem Plan bis heute abgehakt hast, als PDF per E-Mail.</p><input id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="200" aria-label="Deine E-Mail-Adresse" placeholder="Deine E-Mail-Adresse" value="${esc(S.mail)}" onchange="setMail(this.value)" style="width:100%;margin-bottom:12px"><button id="pb" onclick="mailPdf()" ${pmB?'disabled':''}>PDF an mich senden</button><p class="mut" id="ps" role="status">${esc(pmT)}</p>`);
 const sentTxt=()=>S.sent?'✓ Gesendet am '+zeit(S.sent):'';
 function sendSt(t){if($('sb'))$('sb').disabled=sendet;if($('ss'))$('ss').textContent=t??sentTxt()}
 let wt;
@@ -442,7 +453,7 @@ function clPdf(id,t){const c=cl(id);if(!window.jspdf)return alert('PDF-Baustein 
 trainPdf(c.n,R,rows,t?ptxt(c.n,rows,R.wish):$('prompt').value).save('training-'+slug(c.n)+'-'+new Date(R.t||Date.now()).toLocaleString('sv').slice(0,16).replace(' ','-').replace(':','')+'.pdf')}
 // Die PDF-Schrift kennt nur westeuropäische Zeichen
 const pdfTx=x=>String(x??'').replace(/[–—−]/g,'-').replace(/[„“”]/g,'"').replace(/[‚‘’]/g,"'").replace(/…/g,'...').replace(/•/g,'·').replace(/[^\n\x20-\x7e\xa0-\xff]/g,'');
-function trainPdf(name,R,rows,prompt){const d=new jspdf.jsPDF(),B=282;let y=20;
+function trainPdf(name,R,rows,prompt){const eigen=prompt===undefined,d=new jspdf.jsPDF({compress:true}),B=282;let y=20;
 const platz=h=>{if(y+h>B){d.addPage();y=20;return true}},font=(g,b,f=30)=>{d.setFontSize(g);d.setFont('helvetica',b?'bold':'normal');d.setTextColor(...[f].flat())};
 const text=(x,g=10,b=false,f=30)=>{font(g,b,f);const h=g*.5;d.splitTextToSize(pdfTx(x),180).forEach(l=>{if(platz(h))font(g,b,f);d.text(l,15,y);y+=h})};
 const titel=x=>{platz(24);y+=5;text(x,13,true);d.setDrawColor(200);d.line(15,y-3.5,195,y-3.5);y+=3};
@@ -450,14 +461,14 @@ const fertig=rows.filter(e=>e.date),tage=uniq(fertig.map(e=>e.date)).sort(),tag=
 text('Training von '+name,18,true);y+=1;text((R.at?'Gesendet am '+R.at:'Stand '+zeit(Date.now()))+(tage.length?' · Trainiert vom '+tag(tage[0])+' bis '+tag(tage.at(-1)):''),10,false,110);
 titel('Zusammenfassung');text(`Erledigt: ${fertig.length} von ${rows.length} Übungen (${Math.round(fertig.length/(rows.length||1)*100)} %)`);text('Bewegtes Gewicht: '+Math.round(sum(fertig.map(e=>vol(e)||0))).toLocaleString('de')+' kg');text('Trainingstage: '+tage.length);
 const C=[15,83,111,145,160],kopf=()=>{font(8,true,110);['Übung','Sätze × Wdh.','Gewicht (kg)','RPE','Status'].forEach((x,i)=>d.text(x,C[i],y));y+=5};let last='';
-rows.forEach(e=>{const k=`Woche ${e.week} · ${e.day}`;if(k!=last){last=k;platz(24);y+=4;text(k,11,true);kopf()}
+(eigen?fertig:rows).forEach(e=>{const k=`Woche ${e.week} · ${e.day}`;if(k!=last){last=k;platz(24);y+=4;text(k,11,true);kopf()}
 font(9);const L=[e.name,`${e.sets} × ${rsD(e)?rTxt(e):amt(e)}`,isCardio(e)?'-':e.kgs?e.kgs.join(' / '):e.kg||'-',e.rpe||'-',e.date?'erledigt '+tag(e.date):'offen'].map((x,i)=>d.splitTextToSize(pdfTx(x),(C[i+1]||197)-C[i]-2)),N=e.note?d.splitTextToSize(pdfTx('Notiz: '+e.note),175):[],h=Math.max(...L.map(x=>x.length))*4.2;
 if(platz(h+N.length*4+1)){text(k+' (weiter)',11,true);kopf()}font(9,false,e.date?30:130);L.forEach((x,i)=>d.text(x,C[i],y));y+=h;if(N.length){font(8,false,90);d.text(N,18,y);y+=N.length*4}y+=.8});
 if(R.prs?.length){titel('Rekorde');[...R.prs].sort((a,b)=>b.date.localeCompare(a.date)).forEach(p=>text(`${p.name}: ${p.kg} kg × ${p.reps} (${tag(p.date)})`))}
-titel('Änderungswünsche für den nächsten Zyklus');text(R.wish||'Keine');
-titel('Prompt für den nächsten Zyklus');text(prompt,9);
+if(!eigen){titel('Änderungswünsche für den nächsten Zyklus');text(R.wish||'Keine');
+titel('Prompt für den nächsten Zyklus');text(prompt,9)}
 const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);font(8,false,140);d.text(pdfTx(name)+' · Seite '+i+' von '+n,195,291,{align:'right'})}return d}
-V.Abschluss=()=>`<h1>Abschluss</h1>`+box('Ergebnisse senden',`<p class="mut">${CL?.s?'Schickt dein ganzes Training mit Notizen und Änderungswünschen an deinen Trainer.':'Schickt deine Ergebnisse an den Trainer (z. B. per WhatsApp).'}</p><button id="sb" onclick="sendRes()" ${sendet?'disabled':''}>An Trainer senden</button><p class="mut" id="ss" role="status">${sentTxt()}</p>`)+msgBox()+box('Änderungswünsche für den nächsten Zyklus',`<textarea id="wf" placeholder="Was soll im nächsten Zyklus anders werden?" oninput="clearTimeout(wt);wt=setTimeout(()=>setWish(this.value),800)" onchange="setWish(this.value)">${esc(S.wish)}</textarea><p class="mut">${CL?.s?'Wird automatisch gespeichert, dein Trainer sieht es.':'Wird gespeichert und mit den Ergebnissen gesendet.'} <span id="ws">${esc(csmsg)}</span></p>`);
+V.Abschluss=()=>`<h1>Abschluss</h1>`+box('Ergebnisse senden',`<p class="mut">${CL?.s?'Schickt dein ganzes Training mit Notizen und Änderungswünschen an deinen Trainer.':'Schickt deine Ergebnisse an den Trainer (z. B. per WhatsApp).'}</p><button id="sb" onclick="sendRes()" ${sendet?'disabled':''}>An Trainer senden</button><p class="mut" id="ss" role="status">${sentTxt()}</p>`)+pdfBox()+msgBox()+box('Änderungswünsche für den nächsten Zyklus',`<textarea id="wf" placeholder="Was soll im nächsten Zyklus anders werden?" oninput="clearTimeout(wt);wt=setTimeout(()=>setWish(this.value),800)" onchange="setWish(this.value)">${esc(S.wish)}</textarea><p class="mut">${CL?.s?'Wird automatisch gespeichert, dein Trainer sieht es.':'Wird gespeichert und mit den Ergebnissen gesendet.'} <span id="ws">${esc(csmsg)}</span></p>`);
 // Plan im Admin: anfangs zu, offen/zu wird je Client auf diesem Geraet gemerkt. ROT kennzeichnet Aenderungen des Clients in planRow
 const ROT='style="color:#d7263d"',planOf=()=>{try{return JSON.parse(lsg(KEY+'_plan'))||{}}catch(e){return{}}};
 function planMerk(id,an){const o=planOf();if(!!o[id]==an)return;o[id]=an?1:undefined;try{localStorage.setItem(KEY+'_plan',JSON.stringify(o))}catch(e){}}
@@ -667,13 +678,13 @@ function pauseSec(p){const c=p.match(/(\d+):(\d\d)/);if(c)return c[1]*60+ +c[2];
 function pauseBtn(e){const p=pauseOf(e);const t=esc(p)+(/^\d+$/.test(p)?(p<10?' min':' s'):'');return `<button class="pz" aria-label="Pause ${t} starten" onclick="timer(${pauseSec(p)})">${ic('uhr')}${t}</button>`}
 function timer(s){clearInterval(tmr);let b=document.getElementById('tm');if(!b){b=document.createElement('button');b.id='tm';document.body.append(b)}b.onclick=()=>{clearInterval(tmr);b.remove()};const end=Date.now()+s*1000,tick=()=>{const r=Math.ceil((end-Date.now())/1000);if(r>0)b.textContent='Pause '+Math.floor(r/60)+':'+String(r%60).padStart(2,'0')+'  ✕';else{clearInterval(tmr);b.textContent='✓ Weiter geht’s';navigator.vibrate?.([300,150,300])}};tick();tmr=setInterval(tick,500)}
 // Client-Daten im Cloud-Speicher
-const pickC=o=>({log:o.log||{},notes:o.notes||{},zt:o.zt||{},sw:o.sw||{},ed:o.ed||{},extras:o.extras||[],prs:o.prs||[],wish:o.wish||'',garmin:o.garmin||null});
+const pickC=o=>({log:o.log||{},notes:o.notes||{},zt:o.zt||{},sw:o.sw||{},ed:o.ed||{},extras:o.extras||[],prs:o.prs||[],wish:o.wish||'',mail:o.mail||'',garmin:o.garmin||null});
 const pickB=o=>({...pickC(o),garmin:o.garmin?.updated||null}),js=x=>JSON.stringify(x),dirty=()=>js(pickB(S))!=js(S.base||null);
 const m3way=(b,l,r)=>{const o={};for(const k of new Set([...Object.keys(r||{}),...Object.keys(l||{})])){const v=js(l?.[k])!=js(b?.[k])?l?.[k]:r?.[k];if(v!==undefined)o[k]=v}return o};
 const asMap=(a,k)=>Object.fromEntries((a||[]).map(x=>['_'+x[k],x]));
 function mergeC(d){const b=S.base||{};for(const k of ['log','notes','zt','sw','ed'])S[k]=m3way(b[k],S[k],d[k]);
 for(const[k,id]of[['prs','t'],['extras','id']])S[k]=Object.values(m3way(asMap(b[k],id),asMap(S[k],id),asMap(d[k],id)));
-if((S.wish||'')==(b.wish||''))S.wish=d.wish;if((S.garmin?.updated||null)==(b.garmin||null))S.garmin=d.garmin}
+if((S.wish||'')==(b.wish||''))S.wish=d.wish;if((S.mail||'')==(b.mail||''))S.mail=d.mail??S.mail;if((S.garmin?.updated||null)==(b.garmin||null))S.garmin=d.garmin}
 const commit=still=>{const a=document.activeElement;if(!a?.matches?.('#app input:not([type=checkbox]),#app textarea'))return;if(!still)a.blur();else if(a._t)a.dispatchEvent(new Event('change'))};
 const status=t=>{csmsg=t;for(const k of ['cs','ws'])if($(k))$(k).textContent=t};
 let cReady=false,ct,rt,busyC=false,again=false,csmsg='';
