@@ -350,7 +350,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();setIcon();try{const np=await fetchPlan(CL.u);commit(1);const neu=planNeu(S.plan,np);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save();if(neu)flug(anOf(CFG(),CL.n),'Neuer Trainingsplan'+(CL.n?', '+CL.n:'')+'!',ziehe('plan',SPN))}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='34';
+const APPV='35';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
@@ -492,8 +492,12 @@ const ROT='style="color:#d7263d"',planOf=()=>{try{return JSON.parse(lsg(KEY+'_pl
 function planMerk(id,an){const o=planOf();if(!!o[id]==an)return;o[id]=an?1:undefined;try{localStorage.setItem(KEY+'_plan',JSON.stringify(o))}catch(e){}}
 function planKlapp(c,P,w,by){const E=P.filter(e=>e.week==w),N=byRow(P,c.res?.notes),Z=byRow(P,c.res?.zt),R=E.map(e=>planRow(e,by[e.id],N,Z)),n=R.filter(x=>x.includes(ROT)).length;
 return `<details class="box pk" ${planOf()[c.id]?'open':''} ontoggle="planMerk('${c.id}',this.open)"><summary><span>Plan Woche ${esc(w)}<small>${E.filter(e=>by[e.id]).length} von ${E.length} erledigt${n?` · <b>${n} ${n==1?'Übung':'Übungen'} geändert</b>`:''}</small></span>${ic('ab')}</summary><table>${R.join('')}</table></details>`}
+// Notizen des Trainers (c.tn): stehen nur in den Admin-Daten, nie in cfg, Link, Prompt oder PDF, denn das bekommt der Client
+// S.t sofort setzen: wird die App vor dem Hochladen geschlossen, holt der naechste Abgleich es nach
+function notiz(id,v){const c=cl(id);if(!c)return;c.tn=v;if(!pulling)S.t=Date.now();save()}
+const notizBox=c=>box('Notizen zu '+esc(c.n),`<textarea id="tn" aria-label="Notizen zu ${esc(c.n)}" style="min-height:140px" placeholder="Infos und Notizen zu diesem Client" oninput="notiz('${c.id}',this.value)" onchange="notiz('${c.id}',this.value)">${esc(c.tn||'')}</textarea><p class="mut">Nur für dich als Trainer, der Client sieht das nicht. Wird automatisch gespeichert.</p>`);
 function CV(id){const c=cl(id);if(!c)return'';setTimeout(wishPull,0,id);const P=mergeEx(c.plan||[],c.res?.extras||[]),weeks=uniq(P.map(e=>e.week)),w=weeks.includes(c.w)?c.w:weeks[0],R=c.res?.log||[],raw={};R.forEach(l=>raw[l.id]=l);const by=byRow(P,raw);const wk=uniq(R.map(l=>l.week)).sort((a,b)=>a-b);
-return `<h1>${esc(c.n)}</h1>`+box('Postfach von '+esc(c.n),pfHtml(c))+pwBox(c)+box('Sheet-Link',`<input id="csu" type="url" value="${esc(c.u)}" placeholder="Google-Sheet-Link"><p><button onclick="loadC('${c.id}')">Speichern &amp; Plan laden</button></p><p class="mut">${esc(c.msg||'')}</p>`)+
+return `<h1>${esc(c.n)}</h1>`+box('Postfach von '+esc(c.n),pfHtml(c))+notizBox(c)+pwBox(c)+box('Sheet-Link',`<input id="csu" type="url" value="${esc(c.u)}" placeholder="Google-Sheet-Link"><p><button onclick="loadC('${c.id}')">Speichern &amp; Plan laden</button></p><p class="mut">${esc(c.msg||'')}</p>`)+
 (P.length?`<select onchange="cl('${c.id}').w=+this.value;draw()">${weeks.map(x=>`<option value="${esc(x)}" ${x==w?'selected':''}>Woche ${esc(x)}</option>`).join('')}</select>`+planKlapp(c,P,w,by):'')+
 box('Ergebnisse vom Client'+(c.res?' ('+esc(c.res.at)+')':''),`<textarea id="rin" placeholder="Ergebnis-Code des Clients einfügen"></textarea><p><button onclick="importRes('${c.id}')">Übernehmen</button>${S.sync?' <button onclick="inbox()">Jetzt abrufen</button>':''}</p>`+(wk.length?chart(wk.map(x=>'W'+x),wk.map(x=>sum(R.filter(l=>l.week==x).map(vol))),1,{u:'kg',t:'Volumen je Woche'})+'<p class="mut">Volumen je Woche (kg)</p>':'<p class="mut">Noch keine Ergebnisse.</p>'))+
 (P.length?liftBox(P,Object.entries(by).map(([id,l])=>({...l,id})),c.res?.prs||[],gainOf(cfgOf(c)),barOf(cfgOf(c))):'')+(P.length?statBoxes(P,R,cfgOf(c).fig,w):'')+(P.length||c.res?absch(c,promptOf(c)):'')+
