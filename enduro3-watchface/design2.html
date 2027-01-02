@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Enduro 3 Watchface – Design 2 (sportlich modern)</title>
+<style>
+  body { margin: 0; background: #111; display: flex; gap: 48px; justify-content: center; align-items: center; min-height: 100vh; }
+  .wrap { text-align: center; }
+  svg { display: block; font-family: "Arial Narrow", "Helvetica Neue", Arial, sans-serif; }
+  .cap { margin-top: 24px; font: 13px Arial, sans-serif; color: #888; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<svg width="280" height="280" viewBox="0 0 280 280">
+  <circle cx="140" cy="140" r="139" fill="#000" stroke="#1e1e1e" stroke-width="2"/>
+
+  <!-- Eine Kreisbahn (r=112): Body Battery 8–10 Uhr, Sonne 10–2 Uhr, Mond 4–8 Uhr -->
+  <circle cx="140" cy="140" r="112" fill="none" stroke="#161616" stroke-width="1"/>
+  <path d="M43 196 A112 112 0 0 1 43 84" fill="none" stroke="#2a2a2a" stroke-width="4"/>
+  <path d="M43 196 A112 112 0 0 1 29.2 123.6" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="M47.2 77.4 A112 112 0 0 1 232.8 77.4" fill="none" stroke="#444" stroke-width="1.5"/>
+  <circle cx="192" cy="40.8" r="3.5" fill="#fff" transform="translate(0,0)"/>
+  <path d="M232.8 202.6 A112 112 0 0 1 47.2 202.6" fill="none" stroke="#444" stroke-width="1.5"/>
+
+  <!-- Sonnenauf- und -untergang -->
+  <text x="72" y="90" font-size="11" fill="#fff" text-anchor="middle">07:41</text>
+  <g transform="translate(66,62) scale(0.5)" stroke="#fff" fill="none"><path stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3 17 H21 M6 17 A6 6 0 0 1 18 17 M12 2 V8 M9 5 L12 2 L15 5"/></g>
+  <text x="208" y="90" font-size="11" fill="#fff" text-anchor="middle">16:52</text>
+  <g transform="translate(202,62) scale(0.5)" stroke="#fff" fill="none"><path stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3 17 H21 M6 17 A6 6 0 0 1 18 17 M12 8 V2 M9 5 L12 8 L15 5"/></g>
+
+  <!-- Datum über der Uhrzeit -->
+  <text x="140" y="106" font-size="12" letter-spacing="1" fill="#fff" text-anchor="middle">DO 02.01. · KW 01</text>
+
+  <!-- Uhrzeit zentral -->
+  <text x="140" y="152" font-size="50" font-weight="700" letter-spacing="-1" fill="#fff" text-anchor="middle">14:32</text>
+
+  <!-- Body Battery: Wert im Kreis, Blitz-Symbol -->
+  <g transform="translate(56.6,120.6) scale(0.45)" fill="#fff"><path d="M13 2 L4 14 H11 L10 22 L20 9 H13 Z"/></g>
+  <text x="62" y="146" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">64</text>
+
+  <!-- Akku unter der Uhrzeit, rechts, klein -->
+  <rect x="184" y="161" width="16" height="9" fill="none" stroke="#888" stroke-width="1"/>
+  <rect x="201" y="164" width="2" height="3" fill="#888"/>
+  <rect x="185.5" y="162.5" width="11.3" height="6" fill="#fff"/>
+  <text x="204" y="169" font-size="8" fill="#888">87%</text>
+
+  <!-- Mondphase zunehmend 62 % -->
+  <circle cx="140" cy="252" r="8" fill="#333"/>
+  <path d="M140 244 A8 8 0 0 1 140 260 A1.92 8 0 0 1 140 244 Z" fill="#fff"/>
+
+  <!-- Werte unten mit Symbolen -->
+  <g transform="translate(72.8,192.8) scale(0.6)" fill="#fff"><path d="M12 21 C12 21 3 14.5 3 8.5 A4.5 4.5 0 0 1 12 6 A4.5 4.5 0 0 1 21 8.5 C21 14.5 12 21 12 21 Z"/></g>
+  <text x="80" y="224" font-size="14" fill="#fff" text-anchor="middle">68</text>
+  <g transform="translate(132.8,192.8) scale(0.6)" fill="#fff"><ellipse cx="12" cy="15" rx="4.5" ry="6"/><circle cx="7" cy="7.5" r="1.8"/><circle cx="10.3" cy="4.3" r="1.8"/><circle cx="13.7" cy="4.3" r="1.8"/><circle cx="17" cy="7.5" r="1.8"/></g>
+  <text x="140" y="224" font-size="14" fill="#fff" text-anchor="middle">8.240</text>
+  <g transform="translate(192.8,192.8) scale(0.6)" fill="#fff"><path d="M12 2 C13 6 18 8 18 14 A6 6 0 0 1 6 14 C6 10 9 9 9 5 C11 6 12 7 12 2 Z"/></g>
+  <text x="200" y="224" font-size="14" fill="#fff" text-anchor="middle">1.850</text>
+</svg>
+<div class="cap">Normalmodus</div>
+</div>
+
+<div class="wrap">
+<svg width="280" height="280" viewBox="0 0 280 280">
+  <circle cx="140" cy="140" r="139" fill="#000" stroke="#1e1e1e" stroke-width="2"/>
+  <text x="140" y="100" font-size="12" letter-spacing="1" fill="#666" text-anchor="middle">DO 02.01. · KW 01</text>
+  <text x="140" y="150" font-size="50" font-weight="400" letter-spacing="-1" fill="#bdbdbd" text-anchor="middle">14:32</text>
+</svg>
+<div class="cap">Always-On (reduziert)</div>
+</div>
+
+</body>
+</html>
