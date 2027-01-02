@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+  <iq:application id="1b693fcad85e46eda4dc2dad6648c5dd" type="watchface" name="@Strings.AppName" entry="EnduroFaceApp" launcherIcon="LauncherIcon" version="1.0.0" minApiVersion="3.3.0">
+    <iq:products>
+      <iq:product id="enduro3"/>
+    </iq:products>
+    <iq:permissions>
+      <iq:uses-permission id="Positioning"/>
+      <iq:uses-permission id="SensorHistory"/>
+    </iq:permissions>
+    <iq:languages>
+      <iq:language>deu</iq:language>
+    </iq:languages>
+  </iq:application>
+</iq:manifest>
