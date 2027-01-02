@@ -263,7 +263,7 @@ body:not(.foto) .kopf{padding-top:64px}body:not(.foto) #app .lk{border-color:var
 /* Tage */
 .bar{gap:6px;margin:0 0 14px}
 .bar button{--z:var(--no);height:auto;min-height:76px;padding:8px 2px;border:0;justify-content:space-between;align-items:center;gap:5px;color:var(--mut);background:var(--pan);font:13px/1.15 var(--txt);text-align:center}.bar button::before{display:none}
-.bar .fin{--z:var(--ok)}.bar b{font:600 16px/1 var(--disp);color:var(--ink);white-space:nowrap}
+.bar .fin{--z:var(--ok)}:is(.drag .fin,#pi) :is(polygon,text){fill:#08702f}.bar b{font:600 16px/1 var(--disp);color:var(--ink);white-space:nowrap}
 .bar i{--b:4px;width:44px;height:44px;margin-bottom:-49px}.bar i+b{height:44px;display:grid;place-content:center}
 .bar .on{color:var(--ink)}.bar svg{max-width:100%;filter:none;fill:var(--z)}.bar.drag svg{fill:none}
 .hell .bar button{border-top:5px solid var(--z);border-radius:0 0 6px 6px}.hell .bar .on{background:var(--ink);color:#fff}.hell .bar .on b{color:#fff}.hell .bar i{display:none}.hell .bar b{font-size:24px;font-weight:700}.hell .bar i+b{height:auto}
@@ -359,7 +359,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();setIcon();try{const np=await fetchPlan(CL.u);commit(1);const nw=planNeu(S.plan,np),neu=nw.length>0;kalArchiv(nw);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save();if(neu)flug(anOf(CFG(),CL.n),'Neuer Trainingsplan'+(CL.n?', '+CL.n:'')+'!',ziehe('plan',SPN))}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='38';
+const APPV='39';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
