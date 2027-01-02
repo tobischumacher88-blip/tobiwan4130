@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Enduro 3 Watchface – 3 Designs</title>
+<style>
+  body { margin: 0; background: #111; display: flex; gap: 40px; justify-content: center; align-items: center; min-height: 100vh; }
+  .wrap { text-align: center; }
+  svg { display: block; }
+  .cap { margin-top: 24px; font: 13px Arial, sans-serif; color: #888; }
+</style>
+</head>
+<body>
+<script>
+const V = {
+  verspielt: { name: '1 · Verspielt', font: '"Trebuchet MS", Verdana, sans-serif', timeW: 700, timeS: 46, timeLS: 0, dateW: 700, dateS: 12,
+               ink: '#fff', sub: '#9a9a9a', track: '#3a3a3a', arcW: 3, cap: 'round', dash: '2 5', bbW: 7, bbCap: 'round', badge: true, batR: 3 },
+  sportlich: { name: '2 · Sportlich modern', font: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', timeW: 700, timeS: 50, timeLS: -1, dateW: 400, dateS: 12,
+               ink: '#fff', sub: '#8a8a8a', track: '#2a2a2a', arcW: 1.5, cap: 'butt', dash: 'none', bbW: 4, bbCap: 'butt', badge: false, batR: 0 },
+  optimiert: { name: '3 · Design optimiert', font: '"Helvetica Neue", Arial, sans-serif', timeW: 200, timeS: 48, timeLS: -1, dateW: 300, dateS: 11,
+               ink: '#fff', sub: '#7a7a7a', track: '#262626', arcW: 1, cap: 'round', dash: 'none', bbW: 3, bbCap: 'round', badge: false, batR: 1 }
+};
+
+const P = {
+  heart: '<path d="M12 21 C12 21 3 14.5 3 8.5 A4.5 4.5 0 0 1 12 6 A4.5 4.5 0 0 1 21 8.5 C21 14.5 12 21 12 21 Z"/>',
+  foot: '<ellipse cx="12" cy="15" rx="4.5" ry="6"/><circle cx="7" cy="7.5" r="1.8"/><circle cx="10.3" cy="4.3" r="1.8"/><circle cx="13.7" cy="4.3" r="1.8"/><circle cx="17" cy="7.5" r="1.8"/>',
+  flame: '<path d="M12 2 C13 6 18 8 18 14 A6 6 0 0 1 6 14 C6 10 9 9 9 5 C11 6 12 7 12 2 Z"/>',
+  bolt: '<path d="M13 2 L4 14 H11 L10 22 L20 9 H13 Z"/>',
+  sunrise: '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3 17 H21 M6 17 A6 6 0 0 1 18 17 M12 2 V8 M9 5 L12 2 L15 5"/>',
+  sunset:  '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3 17 H21 M6 17 A6 6 0 0 1 18 17 M12 8 V2 M9 5 L12 8 L15 5"/>'
+};
+
+function ic(cx, cy, sc, body, ink) {
+  return `<g transform="translate(${cx - 12 * sc},${cy - 12 * sc}) scale(${sc})" fill="${ink}" color="${ink}">${body}</g>`;
+}
+function badge(cx, cy, r, v) {
+  return v.badge ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${v.sub}" stroke-width="1"/>` : '';
+}
+function txt(x, y, size, s, fill, weight, extra = '') {
+  return `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight || 400}" text-anchor="middle" font-family='${V._f}' ${extra}>${s}</text>`;
+}
+function moon(cx, cy, R, f, v) {
+  const rx = (R * Math.abs(1 - 2 * f)).toFixed(2);
+  const sw = f > 0.5 ? 1 : 0;
+  return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${v.track}"/>` +
+    `<path fill="${v.ink}" d="M${cx} ${cy - R} A${R} ${R} 0 0 1 ${cx} ${cy + R} A${rx} ${R} 0 0 ${sw} ${cx} ${cy - R} Z"/>`;
+}
+
+function face(key) {
+  const v = V[key]; V._f = v.font;
+  const ink = v.ink, sub = v.sub;
+  let s = `<svg width="280" height="280" viewBox="0 0 280 280">`;
+  s += `<circle cx="140" cy="140" r="139" fill="#000" stroke="#1e1e1e" stroke-width="2"/>`;
+
+  // Außenring: Sonne oben (10–2 Uhr) und Mond unten (4–8 Uhr) auf einer Ebene, r=122
+  s += `<path d="M34.3 79 A122 122 0 0 1 245.7 79" fill="none" stroke="${v.track}" stroke-width="${v.arcW}" stroke-linecap="${v.cap}" stroke-dasharray="${v.dash}"/>`;
+  s += `<path d="M245.7 201 A122 122 0 0 1 34.3 201" fill="none" stroke="${v.track}" stroke-width="${v.arcW}" stroke-linecap="${v.cap}" stroke-dasharray="${v.dash}"/>`;
+  s += `<circle cx="200.1" cy="33.8" r="3.5" fill="${ink}"/>`;
+  s += txt(60, 66, v.dateS + 0, '07:41', ink, v.dateW, '') .replace(`font-size="${v.dateS}"`, 'font-size="11"');
+  s += badge(60, 84, 11, v) + ic(60, 84, 0.5, P.sunrise, ink);
+  s += txt(220, 66, 11, '16:52', ink, v.dateW);
+  s += badge(220, 84, 11, v) + ic(220, 84, 0.5, P.sunset, ink);
+  s += moon(140, 262, 8, 0.62, v);
+
+  // Datum über der Uhrzeit
+  s += txt(140, 96, v.dateS, 'DO 02.01. · KW 01', ink, v.dateW, 'letter-spacing="1"');
+
+  // Uhrzeit zentral
+  s += txt(140, 150, v.timeS, '14:32', ink, v.timeW, `letter-spacing="${v.timeLS}"`);
+
+  // Akku unterhalb der Uhrzeit, rechts, klein
+  s += `<rect x="184" y="161" width="16" height="9" rx="${v.batR}" fill="none" stroke="${sub}" stroke-width="1"/>`;
+  s += `<rect x="201" y="164" width="2" height="3" fill="${sub}"/>`;
+  s += `<rect x="185.5" y="162.5" width="${(13 * 0.87).toFixed(2)}" height="6" rx="${Math.max(v.batR - 1, 0)}" fill="${ink}"/>`;
+  s += txt(208, 169, 8, '87%', sub, v.dateW, 'text-anchor="start"').replace('text-anchor="middle"', 'text-anchor="start"');
+
+  // Body Battery im Kreis, 2–4 Uhr, Balken r=96, 64 %
+  s += `<path d="M223.1 92 A96 96 0 0 1 223.1 188" fill="none" stroke="${v.track}" stroke-width="${v.bbW}" stroke-linecap="${v.bbCap}"/>`;
+  s += `<path d="M223.1 92 A96 96 0 0 1 235.0 153.6" fill="none" stroke="${ink}" stroke-width="${v.bbW}" stroke-linecap="${v.bbCap}"/>`;
+  s += ic(248, 122, 0.45, P.bolt, ink);
+  s += txt(248, 140, 11, '64', ink, v.timeW);
+
+  // Werte unten mit Symbolen
+  s += badge(80, 200, 12, v) + ic(80, 200, 0.6, P.heart, ink);
+  s += txt(80, 224, 14, '68', ink, v.dateW);
+  s += badge(140, 200, 12, v) + ic(140, 200, 0.6, P.foot, ink);
+  s += txt(140, 224, 14, '8.240', ink, v.dateW);
+  s += badge(200, 200, 12, v) + ic(200, 200, 0.6, P.flame, ink);
+  s += txt(200, 224, 14, '1.850', ink, v.dateW);
+
+  s += `</svg>`;
+  return s;
+}
+
+document.body.innerHTML = ['verspielt', 'sportlich', 'optimiert'].map(k =>
+  `<div class="wrap">${face(k)}<div class="cap">${V[k].name}</div></div>`).join('');
+</script>
+</body>
+</html>
