@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Enduro 3 Watchface – Vorschau</title>
+<style>
+  body { margin: 0; background: #111; display: flex; gap: 48px; justify-content: center; align-items: center; min-height: 100vh; font-family: "Helvetica Neue", Arial, sans-serif; color: #fff; }
+  .face { position: relative; width: 280px; height: 280px; border-radius: 50%; background: #000; overflow: hidden; box-shadow: 0 0 0 2px #222; }
+  .abs { position: absolute; left: 0; right: 0; text-align: center; }
+  .label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #9a9a9a; }
+  .value { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .time { top: 68px; font-size: 76px; font-weight: 300; letter-spacing: -2px; font-variant-numeric: tabular-nums; line-height: 1; }
+  .top { top: 38px; font-size: 13px; letter-spacing: 1px; color: #d8d8d8; }
+  .rule { position: absolute; left: 50%; width: 120px; height: 1px; background: #333; transform: translateX(-50%); }
+  .row { position: absolute; left: 0; right: 0; display: flex; justify-content: space-around; padding: 0 28px; }
+  .cell { text-align: center; width: 70px; }
+  .aod .time { color: #bdbdbd; font-weight: 200; }
+  .aod .top { color: #666; }
+  .caption { position: absolute; bottom: -34px; width: 100%; text-align: center; font-size: 12px; color: #888; }
+  .wrap { position: relative; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="face">
+    <div class="abs top">DO · 02.01. · KW 01</div>
+    <div class="abs time">14:32</div>
+    <div class="rule" style="top:162px"></div>
+    <div class="row" style="top:174px">
+      <div class="cell"><div class="value">68</div><div class="label">Puls</div></div>
+      <div class="cell"><div class="value">8.240</div><div class="label">Schritte</div></div>
+      <div class="cell"><div class="value">64</div><div class="label">Body B.</div></div>
+    </div>
+    <div class="row" style="top:218px">
+      <div class="cell"><div class="value" style="font-size:18px">1.850</div><div class="label">kcal</div></div>
+      <div class="cell"><div class="value" style="font-size:18px">87%</div><div class="label">Akku</div></div>
+    </div>
+  </div>
+  <div class="caption">Normalmodus</div>
+</div>
+
+<div class="wrap">
+  <div class="face aod">
+    <div class="abs top">DO · 02.01. · KW 01</div>
+    <div class="abs time">14:32</div>
+  </div>
+  <div class="caption">Always-On (reduziert)</div>
+</div>
+
+</body>
+</html>
