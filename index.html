@@ -358,7 +358,7 @@ const p=await planCloud(u);if(p.length)return p;
 throw Error('Import fehlgeschlagen. Freigabe „Jeder mit dem Link“ und Link prüfen.')}
 async function refresh(){await pullCfg();await getBg();showBg();setIcon();try{const np=await fetchPlan(CL.u);commit(1);const nw=planNeu(S.plan,np),neu=nw.length>0;kalArchiv(nw);S.plan=mergeEx(reconcile(np));if(!S.plan.some(e=>e.week==week))week=S.plan[0].week;msg='Plan aktualisiert';save();if(neu)flug(anOf(CFG(),CL.n),'Neuer Trainingsplan'+(CL.n?', '+CL.n:'')+'!',ziehe('plan',SPN))}catch(x){msg=x.message}draw()}
 const LBL=t=>t=='Admin'?'Clients':t.startsWith('c:')?esc((cl(t.slice(2))||{n:'?'}).n):t;
-const APPV='37';
+const APPV='38';
 const TABS=()=>CL?ALLT.filter(t=>t=='Plan'||CFG().tabs.includes(t)):['Admin',...S.clients.map(c=>'c:'+c.id)];
 // Anzeige aktualisieren, ohne zu springen: nur Unterschiede aendern, Felder, Fokus und offene Formulare bleiben stehen
 let ansicht='';
